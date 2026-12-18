@@ -13,7 +13,7 @@ use VoxDroid\EMS\Database;
 use VoxDroid\EMS\EventService;
 use VoxDroid\EMS\Router;
 
-$cfg = Config::fromEnvironment();
+$cfg = Config::fromArray(getenv(), dirname(__DIR__));
 $driver = $cfg->dbDriver;
 $pdo = Database::connect($cfg);
 

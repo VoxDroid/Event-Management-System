@@ -12,7 +12,7 @@ if [[ "$DRIVER" == "mysql" || "$DRIVER" == "pgsql" ]]; then
         if php -r '
             require "/var/www/html/vendor/autoload.php";
             try {
-                VoxDroid\EMS\Database::connect(VoxDroid\EMS\Config::fromEnvironment());
+                VoxDroid\EMS\Database::connect(VoxDroid\EMS\Config::fromArray(getenv(), "/var/www/html"));
                 exit(0);
             } catch (Throwable) {
                 exit(1);
