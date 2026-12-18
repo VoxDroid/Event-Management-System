@@ -1,27 +1,27 @@
 @font-face {
       font-family: "JetBrainsMono Nerd Font";
-      src: url("assets/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
+      src: url("fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
       font-weight: 400;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: "JetBrainsMono Nerd Font";
-      src: url("assets/fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
+      src: url("fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
       font-weight: 500;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: "JetBrainsMono Nerd Font";
-      src: url("assets/fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
+      src: url("fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
       font-weight: 600;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: "JetBrainsMono Nerd Font";
-      src: url("assets/fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
+      src: url("fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
       font-weight: 700;
       font-style: normal;
       font-display: swap;
@@ -509,3 +509,23 @@
     }
 
 .ico-row { display: inline-flex; align-items: center; gap: 8px; }
+
+.ico-EMS_Icon { -webkit-mask-image: url('icons/EMS_Icon.png'); mask-image: url('icons/EMS_Icon.png'); }
+.ico-building { -webkit-mask-image: url('icons/building.png'); mask-image: url('icons/building.png'); }
+.ico-calendar { -webkit-mask-image: url('icons/calendar.png'); mask-image: url('icons/calendar.png'); }
+.ico-check { -webkit-mask-image: url('icons/check.png'); mask-image: url('icons/check.png'); }
+.ico-clock { -webkit-mask-image: url('icons/clock.png'); mask-image: url('icons/clock.png'); }
+.ico-close { -webkit-mask-image: url('icons/close.png'); mask-image: url('icons/close.png'); }
+.ico-comment { -webkit-mask-image: url('icons/comment.png'); mask-image: url('icons/comment.png'); }
+.ico-database { -webkit-mask-image: url('icons/database.png'); mask-image: url('icons/database.png'); }
+.ico-home { -webkit-mask-image: url('icons/home.png'); mask-image: url('icons/home.png'); }
+.ico-list { -webkit-mask-image: url('icons/list.png'); mask-image: url('icons/list.png'); }
+.ico-login { -webkit-mask-image: url('icons/login.png'); mask-image: url('icons/login.png'); }
+.ico-logout { -webkit-mask-image: url('icons/logout.png'); mask-image: url('icons/logout.png'); }
+.ico-plus { -webkit-mask-image: url('icons/plus.png'); mask-image: url('icons/plus.png'); }
+.ico-search { -webkit-mask-image: url('icons/search.png'); mask-image: url('icons/search.png'); }
+.ico-shield { -webkit-mask-image: url('icons/shield.png'); mask-image: url('icons/shield.png'); }
+.ico-theme { -webkit-mask-image: url('icons/theme.png'); mask-image: url('icons/theme.png'); }
+.ico-thumb-down { -webkit-mask-image: url('icons/thumb-down.png'); mask-image: url('icons/thumb-down.png'); }
+.ico-thumb-up { -webkit-mask-image: url('icons/thumb-up.png'); mask-image: url('icons/thumb-up.png'); }
+.ico-user { -webkit-mask-image: url('icons/user.png'); mask-image: url('icons/user.png'); }

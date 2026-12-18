@@ -8,7 +8,7 @@
       icons.forEach((name) => {
         const tile = document.createElement("div");
         tile.className = "icon-tile";
-        tile.innerHTML = `<span class="ems-icon" style="-webkit-mask-image:url('assets/icons/${name}.png');mask-image:url('assets/icons/${name}.png')"></span><span class="icon-name">${name}</span>`;
+        const ic = document.createElement("span"); ic.className = `ems-icon ico-${name}`; ic.setAttribute("aria-hidden", "true"); const lbl = document.createElement("span"); lbl.className = "icon-name"; lbl.textContent = name; tile.append(ic, lbl);
         grid.appendChild(tile);
       });
 
