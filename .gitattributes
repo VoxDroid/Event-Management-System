@@ -1,0 +1,10 @@
+# Exclude repository meta, tests, screenshots, and Blender build scripts from release archives
+.github export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+AGENTS.md export-ignore
+CITATION.cff export-ignore
+phpunit.xml export-ignore
+tests export-ignore
+assets/preview export-ignore
+scripts/blender export-ignore

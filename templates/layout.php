@@ -24,30 +24,31 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
     <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar">
     <div class="topbar-inner">
-        <a href="/" class="brand">
-            <img src="/assets/icons/ems-logo.png" alt="EMS Logo">
+        <a href="/" class="brand" aria-label="EMS Home">
+            <img src="/assets/icons/ems-logo.png" alt="">
             <span>EMS</span>
-            <span class="brand-tag">v2.1</span>
+            <span class="brand-tag">v2.2</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary Navigation">
-            <a class="nav-link <?= $currentPath === '/' ? 'active' : '' ?>" href="/">
+            <a class="nav-link <?= $currentPath === '/' ? 'active' : '' ?>" href="/" <?= $currentPath === '/' ? 'aria-current="page"' : '' ?>>
                 <span class="ems-icon ems-icon-home" aria-hidden="true"></span>Events
             </a>
-            <a class="nav-link <?= $currentPath === '/calendar' ? 'active' : '' ?>" href="/calendar">
+            <a class="nav-link <?= $currentPath === '/calendar' ? 'active' : '' ?>" href="/calendar" <?= $currentPath === '/calendar' ? 'aria-current="page"' : '' ?>>
                 <span class="ems-icon ems-icon-calendar" aria-hidden="true"></span>Calendar
             </a>
             <?php if ($user !== null): ?>
-                <a class="nav-link <?= $currentPath === '/request' ? 'active' : '' ?>" href="/request">
+                <a class="nav-link <?= $currentPath === '/request' ? 'active' : '' ?>" href="/request" <?= $currentPath === '/request' ? 'aria-current="page"' : '' ?>>
                     <span class="ems-icon ems-icon-plus" aria-hidden="true"></span>Request
                 </a>
-                <a class="nav-link <?= $currentPath === '/my-requests' ? 'active' : '' ?>" href="/my-requests">
+                <a class="nav-link <?= $currentPath === '/my-requests' ? 'active' : '' ?>" href="/my-requests" <?= $currentPath === '/my-requests' ? 'aria-current="page"' : '' ?>>
                     <span class="ems-icon ems-icon-list" aria-hidden="true"></span>My Requests
                 </a>
                 <?php if (($user['role'] ?? '') === 'admin'): ?>
-                    <a class="nav-link <?= $currentPath === '/admin' ? 'active' : '' ?>" href="/admin">
+                    <a class="nav-link <?= $currentPath === '/admin' ? 'active' : '' ?>" href="/admin" <?= $currentPath === '/admin' ? 'aria-current="page"' : '' ?>>
                         <span class="ems-icon ems-icon-shield" aria-hidden="true"></span>Admin
                     </a>
                 <?php endif; ?>
@@ -56,18 +57,18 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
 
         <div class="topbar-actions">
             <div class="theme-group" role="group" aria-label="Theme Switcher">
-                <button type="button" class="theme-btn active" data-theme-pick="graphite">Graphite</button>
-                <button type="button" class="theme-btn" data-theme-pick="paper">Paper</button>
-                <button type="button" class="theme-btn" data-theme-pick="nordic">Nordic</button>
+                <button type="button" class="theme-btn active" data-theme-pick="graphite" aria-pressed="true">Graphite</button>
+                <button type="button" class="theme-btn" data-theme-pick="paper" aria-pressed="false">Paper</button>
+                <button type="button" class="theme-btn" data-theme-pick="nordic" aria-pressed="false">Nordic</button>
             </div>
 
             <?php if ($user !== null): ?>
-                <a class="btn btn-sm" href="/profile">
-                    <span class="ems-icon ems-icon-sm ems-icon-user" aria-hidden="true"></span><?= Security::escape((string) $user['username']) ?>
+                <a class="btn btn-sm user-pill" href="/profile">
+                    <span class="ems-icon ems-icon-sm ems-icon-user" aria-hidden="true"></span><span class="user-pill-name"><?= Security::escape((string) $user['username']) ?></span>
                 </a>
                 <form method="post" action="/logout" class="inline-form">
                     <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
-                    <button type="submit" class="btn btn-sm" title="Sign Out">
+                    <button type="submit" class="btn btn-sm">
                         <span class="ems-icon ems-icon-sm ems-icon-logout" aria-hidden="true"></span>Sign Out
                     </button>
                 </form>
@@ -80,9 +81,9 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
     </div>
 </header>
 
-<main class="container">
+<main id="main-content" class="container" tabindex="-1">
     <?php if (is_array($flash)): ?>
-        <div class="alert alert-<?= $flash['type'] === 'error' ? 'error' : 'success' ?>">
+        <div class="alert alert-<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $flash['type'] === 'error' ? 'assertive' : 'polite' ?>">
             <span class="ems-icon <?= $flash['type'] === 'error' ? 'ems-icon-close' : 'ems-icon-check' ?>" aria-hidden="true"></span>
             <span><?= Security::escape((string) $flash['text']) ?></span>
         </div>
@@ -93,7 +94,7 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
 
 <footer class="footer">
     <div class="footer-inner">
-        <span>EMS v2.1.0 — Event &amp; Facility Management System (MIT License)</span>
+        <span>EMS v2.2.0 — Event &amp; Facility Management System (MIT License)</span>
         <span>PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Self-Hosted JetBrainsMono Nerd Font</span>
     </div>
 </footer>

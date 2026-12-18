@@ -5,29 +5,52 @@ on:
     tags:
       - "v*.*.*"
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  package:
-    name: Package & Publish Release
+  verify:
+    name: Verify Tests & 100% Coverage Gate
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: "8.4"
           extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, mbstring, xml, json
           coverage: pcov
 
-      - name: Verify Tests & 100% Coverage Before Packaging
+      - name: Validate, Audit, Lint & Enforce 100% Coverage
         run: |
+          composer validate --strict
           composer install --no-interaction --prefer-dist --no-progress
+          composer audit --locked
           composer lint
-          composer test:coverage
+          composer test:coverage-gate
+
+  publish:
+    name: Package & Publish Release
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Build Distribution Archives & Checksums
         env:

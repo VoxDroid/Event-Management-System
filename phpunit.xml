@@ -3,19 +3,25 @@
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
+         executionOrder="random"
+         beStrictAboutChangesToGlobalState="true"
          failOnWarning="true"
          failOnRisky="true"
-         failOnDeprecation="true"
-         beStrictAboutOutputDuringTests="true"
-         executionOrder="depends,defects">
+         failOnNotice="true"
+         failOnSkipped="true"
+         failOnIncomplete="true"
+         failOnPhpunitDeprecation="true">
+    <php>
+        <ini name="date.timezone" value="UTC"/>
+    </php>
     <testsuites>
-        <testsuite name="EMS Test Suite">
+        <testsuite name="EMS Full Suite">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
     <source>
         <include>
-            <directory>src</directory>
+            <directory suffix=".php">src</directory>
         </include>
     </source>
 </phpunit>

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "EMS — Event Management System"
 message: "If you use this software, please cite it using the metadata below."
 type: software
-version: "2.1.0"
+version: "2.2.0"
 date-released: "2026-12-18"
 license: MIT
 repository-code: "https://github.com/VoxDroid/Event-Management-System"

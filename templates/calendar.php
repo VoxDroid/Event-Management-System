@@ -26,13 +26,13 @@ $nextYear = $calendar['month'] === 12 ? $calendar['year'] + 1 : $calendar['year'
 
 <div class="cal-grid" role="grid" aria-label="Monthly Event Calendar">
     <?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $dow): ?>
-        <div class="cal-dow" role="columnheader"><?= $dow ?></div>
+        <div class="cal-dow"><?= $dow ?></div>
     <?php endforeach; ?>
     <?php for ($b = 0; $b < $calendar['leading_blanks']; $b++): ?>
         <div class="cal-cell blank" aria-hidden="true"></div>
     <?php endfor; ?>
     <?php foreach ($calendar['days'] as $day): ?>
-        <div class="cal-cell" role="gridcell">
+        <div class="cal-cell">
             <div class="cal-day-num"><?= (int) $day['day'] ?></div>
             <?php foreach ($day['events'] as $ev): ?>
                 <a class="cal-pill" href="/event?id=<?= (int) $ev['id'] ?>" title="<?= Security::escape((string) $ev['title'] . ' — ' . (string) $ev['facility']) ?>">
@@ -41,4 +41,5 @@ $nextYear = $calendar['month'] === 12 ? $calendar['year'] + 1 : $calendar['year'
             <?php endforeach; ?>
         </div>
     <?php endforeach; ?>
+</div>
 </div>

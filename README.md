@@ -15,14 +15,14 @@
 
 ## Overview
 
-**EMS v2.1.0** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while overhauling the architecture, security posture, test coverage, and visual design:
+**EMS v2.2.0** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while delivering end-to-end security hardening, RFC 5545 iCalendar compliance, WCAG AA / 1.4.11 accessibility, and 100% PCOV test coverage:
 
-- **Apple HIG Neutral UI & Motion:** Self-hosted **JetBrainsMono Nerd Font**, frosted translucent glass navigation, three refined monochrome themes (`Graphite` Obsidian, `Paper` Alabaster, `Nordic` Titanium), smooth Apple-curve transitions, zero emojis, and zero Bootstrap/jQuery bloat.
-- **Studio-Lit 3D & Precision Blender Iconography:** 3D satin-aluminum hexagonal emblem with brushed titanium outline ring plus 18 continuous-spline SF-Symbols-grade in-app icons rendered reproducibly via `scripts/blender/render_icons.py`.
-- **Conflict-Free Facility Scheduling:** Real-time `/api/conflict` endpoint plus server-side overlap checks on request submission and administrator approval.
-- **Interactive Calendar & iCal Export:** Month grid with per-day event scheduling and RFC 5545 `.ics` export (`/calendar.ics`).
-- **Hardened Security:** CSRF tokens on every POST form, strict CSP and security headers, PDO prepared statements everywhere, Argon2id/bcrypt password hashing, account suspension enforcement, and HTML output escaping.
-- **100% Line & Method Coverage:** 22 PHPUnit tests (696 assertions) covering 100.00% of `src/` classes, methods, and lines via PCOV, including SQLi/XSS break tests and a 500-event load stress test.
+- **Apple HIG Neutral UI & Accessibility:** Self-hosted **JetBrainsMono Nerd Font**, frosted translucent glass navigation, three WCAG AA monochrome themes (`Graphite` Obsidian, `Paper` Alabaster, `Nordic` Titanium), global `:focus-visible` outlines, `forced-colors` support, `prefers-reduced-motion` compliance, skip-to-content navigation, zero emojis, and zero Bootstrap/jQuery bloat.
+- **Studio-Lit 3D & Precision Blender Iconography:** 3D satin-aluminum hexagonal emblem with brushed titanium outline ring plus 18 optically centered, continuous-spline SF-Symbols-grade in-app icons rendered reproducibly via `scripts/blender/render_icons.py` using the in-repo reference asset.
+- **Conflict-Free Facility Scheduling:** Transactional server-side overlap checks with explicit status state-machine enforcement (`pending -> active/denied`, `active -> ongoing/denied/completed`, `ongoing -> completed`) and real-time `/api/conflict` validation.
+- **Interactive Calendar & RFC 5545 iCal Export:** Month grid with midnight-safe half-open boundaries and compliant `.ics` export (`/calendar.ics`) with UTC `DTSTART`/`DTEND`, mandatory `DTSTAMP`, backslash-first escaping, and UTF-8-safe 75-octet line folding.
+- **Defense-in-Depth Security:** Constant-time login verification, SHA-256 hashed password reset tokens with uniform out-of-band `/recover` responses, CSRF token rotation on authentication and `POST`-only admin mutations/backups, `current_password` re-authentication on profile updates, strict CSP (`object-src 'none'`, zero inline styles/scripts), `Permissions-Policy`, `COOP`, HSTS, and strict `.env` / SQLite path validation.
+- **100% Line, Method & Class Coverage:** 25 PHPUnit 11 tests (1,421 assertions) running in randomized order (`executionOrder="random"`, `UTC`) covering 100.00% of `src/` classes, methods, and lines via PCOV, including SQLi/wildcard/XSS tests and a 500-event scheduling stress test.
 
 ## Screenshots
 
@@ -34,11 +34,11 @@
 
 ```text
 Event-Management-System/
-├── bin/ems                     # CLI utility (init, sync, backup, stats)
-├── config/app.php              # Environment-driven configuration loader
+├── bin/ems                     # CLI utility (init [--seed-demo], sync, backup, stats)
+├── config/app.php              # Environment-driven configuration loader & validator
 ├── database/migrations/        # Portable SQLite / MySQL / PostgreSQL schema reference
 ├── public/                     # Web root (index.php, .htaccess, assets/css, fonts, icons, js)
-├── scripts/blender/            # Headless Blender icon rendering pipeline
+├── scripts/blender/            # Reproducible headless Blender icon pipeline & reference source
 ├── src/                        # PSR-4 VoxDroid\EMS\ services and HTTP Router (100% covered)
 ├── templates/                  # Server-rendered PHP views (strict CSP, zero inline styles)
 ├── tests/                      # PHPUnit 11 unit, integration, security & stress suites
@@ -59,29 +59,29 @@ git clone https://github.com/VoxDroid/Event-Management-System.git
 cd Event-Management-System
 cp .env.example .env
 composer install
-php bin/ems init
-php -S 127.0.0.1:8080 -t public
+php bin/ems init --seed-demo
+php -S 127.0.0.1:8080 -t public public/index.php
 ```
 
-Open `http://127.0.0.1:8080`. Default seeded development accounts:
+Open `http://127.0.0.1:8080`. Default development accounts (only created when `--seed-demo` is passed in non-production environments):
 
 - **Administrator:** `admin` / `AdminPass!2026`
 - **Organizer:** `elena` / `Organizer!2026`
 
-> Change seeded credentials immediately before deploying to any shared or public server.
+> Never seed demo accounts in production (`APP_ENV=production` rejects `--seed-demo` automatically). Change any development credentials before exposing an instance.
 
 ### Production (Apache / Nginx + MySQL or PostgreSQL)
 
-1. Point your virtual host document root to `public/` (`public/.htaccess` enables `mod_rewrite` and security headers on Apache).
-2. Configure `.env` with `DB_DRIVER=mysql` or `DB_DRIVER=pgsql` along with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS`.
-3. Run `php bin/ems init` to create tables idempotently.
+1. Point your virtual host document root to `public/` (`public/.htaccess` enables `mod_rewrite`, disables directory listing/dotfiles, and sets baseline security headers on Apache).
+2. Configure `.env` with `APP_ENV=production`, `DB_DRIVER=mysql` or `DB_DRIVER=pgsql`, non-root credentials, and `APP_TRUSTED_PROXIES` if behind a reverse proxy.
+3. Run `php bin/ems init` to create tables and secondary indexes idempotently.
 
 ## Testing & Verification
 
 ```bash
 composer lint
 composer test
-composer test:coverage
+composer test:coverage-gate
 ```
 
 ## Rebuilding Custom Blender Icons

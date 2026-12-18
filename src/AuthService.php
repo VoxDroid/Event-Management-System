@@ -8,6 +8,8 @@ use PDO;
 
 final class AuthService
 {
+    private const DUMMY_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -53,7 +55,7 @@ final class AuthService
     }
 
     /**
-     * @return array{ok: bool, error?: string, suspended?: bool, user?: array<string, mixed>}
+     * @return array{ok: bool, error?: string, user?: array<string, mixed>}
      */
     public function login(string $identifier, string $password): array
     {
@@ -66,12 +68,11 @@ final class AuthService
         $stmt->execute([':id' => $identifier, ':email' => strtolower($identifier)]);
         $user = $stmt->fetch();
 
-        if (!$user || !Security::verifyPassword($password, (string) $user['password_hash'])) {
-            return ['ok' => false, 'error' => 'Invalid credentials.'];
-        }
+        $hash = $user !== false ? (string) $user['password_hash'] : self::DUMMY_HASH;
+        $valid = Security::verifyPassword($password, $hash);
 
-        if ((int) $user['is_active'] !== 1) {
-            return ['ok' => false, 'suspended' => true, 'error' => 'This account is currently suspended.'];
+        if ($user === false || !$valid || (int) $user['is_active'] !== 1) {
+            return ['ok' => false, 'error' => 'Invalid credentials or inactive account.'];
         }
 
         return ['ok' => true, 'user' => $user];
@@ -94,17 +95,18 @@ final class AuthService
     public function createResetToken(string $email, string $now): array
     {
         $email = strtolower(Security::cleanText($email, 120));
-        $stmt = $this->pdo->prepare('SELECT id FROM users WHERE email = :e LIMIT 1');
+        $stmt = $this->pdo->prepare('SELECT id FROM users WHERE email = :e AND is_active = 1 LIMIT 1');
         $stmt->execute([':e' => $email]);
         $user = $stmt->fetch();
         if (!$user) {
-            return ['ok' => false, 'error' => 'No account found with that email address.'];
+            return ['ok' => false, 'error' => 'No active account found with that email address.'];
         }
 
         $token = bin2hex(random_bytes(24));
-        $expires = date('Y-m-d H:i:s', strtotime($now) + 3600);
+        $hashed = Security::hashToken($token);
+        $expires = (new \DateTimeImmutable($now))->modify('+1 hour')->format('Y-m-d H:i:s');
         $this->pdo->prepare('UPDATE users SET reset_token = :t, reset_expires_at = :ex WHERE id = :id')
-            ->execute([':t' => $token, ':ex' => $expires, ':id' => (int) $user['id']]);
+            ->execute([':t' => $hashed, ':ex' => $expires, ':id' => (int) $user['id']]);
 
         return ['ok' => true, 'token' => $token];
     }
@@ -119,11 +121,15 @@ final class AuthService
         if ($pwErr !== null) {
             return ['ok' => false, 'error' => $pwErr];
         }
+        if ($token === '') {
+            return ['ok' => false, 'error' => 'Reset token is invalid or has expired.'];
+        }
 
-        $stmt = $this->pdo->prepare('SELECT id, reset_expires_at FROM users WHERE reset_token = :t LIMIT 1');
-        $stmt->execute([':t' => $token]);
+        $hashed = Security::hashToken($token);
+        $stmt = $this->pdo->prepare('SELECT id, reset_token, reset_expires_at FROM users WHERE reset_token = :t AND is_active = 1 LIMIT 1');
+        $stmt->execute([':t' => $hashed]);
         $user = $stmt->fetch();
-        if (!$user || (string) $user['reset_expires_at'] < $now) {
+        if (!$user || !hash_equals((string) $user['reset_token'], $hashed) || (string) $user['reset_expires_at'] < $now) {
             return ['ok' => false, 'error' => 'Reset token is invalid or has expired.'];
         }
 
@@ -139,8 +145,13 @@ final class AuthService
     /**
      * @return array{ok: bool, error?: string}
      */
-    public function updateProfile(int $userId, string $email, ?string $newPassword): array
+    public function updateProfile(int $userId, string $email, string $currentPassword, ?string $newPassword): array
     {
+        $user = $this->findById($userId);
+        if ($user === null || !Security::verifyPassword($currentPassword, (string) $user['password_hash'])) {
+            return ['ok' => false, 'error' => 'Current password is incorrect.'];
+        }
+
         $email = strtolower(Security::cleanText($email, 120));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['ok' => false, 'error' => 'Please enter a valid email address.'];

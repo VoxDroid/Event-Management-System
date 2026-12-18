@@ -16,12 +16,12 @@ use VoxDroid\EMS\Security;
 </div>
 
 <?php if (isset($error)): ?>
-    <div class="alert alert-error"><span class="ems-icon ems-icon-close" aria-hidden="true"></span><span><?= Security::escape((string) $error) ?></span></div>
+    <div class="alert alert-error" role="alert"><span class="ems-icon ems-icon-close" aria-hidden="true"></span><span><?= Security::escape((string) $error) ?></span></div>
 <?php endif; ?>
 
 <div class="panel">
     <div class="panel-body">
-        <div class="alert alert-info" data-conflict-status>Select a facility and time window to check availability.</div>
+        <div class="alert alert-info" role="status" aria-live="polite" data-conflict-status>Select a facility and time window to check availability.</div>
         <form method="post" action="/request" data-conflict-form>
             <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
             <div class="field">

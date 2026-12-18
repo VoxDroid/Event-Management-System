@@ -17,10 +17,10 @@ use VoxDroid\EMS\Security;
         </div>
         <div class="panel-body">
             <?php if (isset($error)): ?>
-                <div class="alert alert-error"><span class="ems-icon ems-icon-close" aria-hidden="true"></span><span><?= Security::escape((string) $error) ?></span></div>
+                <div class="alert alert-error" role="alert"><span class="ems-icon ems-icon-close" aria-hidden="true"></span><span><?= Security::escape((string) $error) ?></span></div>
             <?php endif; ?>
             <?php if (isset($notice)): ?>
-                <div class="alert alert-success"><span class="ems-icon ems-icon-check" aria-hidden="true"></span><span><?= Security::escape((string) $notice) ?></span></div>
+                <div class="alert alert-success" role="status"><span class="ems-icon ems-icon-check" aria-hidden="true"></span><span><?= Security::escape((string) $notice) ?></span></div>
             <?php endif; ?>
 
             <?php if ($mode === 'login'): ?>
@@ -46,11 +46,11 @@ use VoxDroid\EMS\Security;
                     </div>
                     <div class="field">
                         <label for="reg-e">Email</label>
-                        <input id="reg-e" type="email" name="email" class="input" required>
+                        <input id="reg-e" type="email" name="email" autocomplete="email" class="input" required>
                     </div>
                     <div class="field">
                         <label for="reg-p">Password (8+ chars, letters &amp; numbers)</label>
-                        <input id="reg-p" type="password" name="password" class="input" required>
+                        <input id="reg-p" type="password" name="password" class="input" required autocomplete="new-password">
                     </div>
                     <button type="submit" class="btn btn-primary">Create Account</button>
                 </form>
@@ -60,7 +60,7 @@ use VoxDroid\EMS\Security;
                     <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                     <div class="field">
                         <label for="rec-e">Request Token by Email</label>
-                        <input id="rec-e" type="email" name="email" class="input" required>
+                        <input id="rec-e" type="email" name="email" autocomplete="email" class="input" required>
                     </div>
                     <button type="submit" class="btn">Generate Recovery Token</button>
                 </form>
@@ -68,11 +68,11 @@ use VoxDroid\EMS\Security;
                     <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                     <div class="field">
                         <label for="rec-t">Recovery Token</label>
-                        <input id="rec-t" name="reset_token" class="input" required>
+                        <input id="rec-t" name="reset_token" class="input" autocomplete="off" required>
                     </div>
                     <div class="field">
                         <label for="rec-p">New Password</label>
-                        <input id="rec-p" type="password" name="new_password" class="input" required>
+                        <input id="rec-p" type="password" name="new_password" class="input" required autocomplete="new-password">
                     </div>
                     <button type="submit" class="btn btn-primary">Reset Password</button>
                 </form>
