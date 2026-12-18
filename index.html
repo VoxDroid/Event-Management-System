@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en" data-theme="graphite">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMS v2.0.0 -- Event Management System</title>
+  <link rel="icon" type="image/png" href="assets/icons/ems-logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icons/ems-logo.png" alt="EMS Monogram">
+        <span>EMS</span>
+        <span class="brand-ver">v2.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#simulator">Simulator</a>
+        <a href="#previews">Previews</a>
+        <a href="#icons">Iconography</a>
+        <a href="#architecture">Architecture</a>
+        <a href="https://github.com/VoxDroid/Event-Management-System" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="theme-bar" role="group" aria-label="Theme Switcher">
+        <img class="icon" src="assets/icons/theme.png" alt="" aria-hidden="true">
+        <button class="theme-btn active" type="button" data-theme-choice="graphite">Graphite</button>
+        <button class="theme-btn" type="button" data-theme-choice="paper">Paper</button>
+        <button class="theme-btn" type="button" data-theme-choice="nordic">Nordic</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div>
+        <div class="kicker">PHP 8.2+ // PDO Multi-DB // Zero-Slop Monospace UI</div>
+        <h1>Event Management System v2.0.0</h1>
+        <p class="hero-lead">
+          A ground-up architectural and visual overhaul of the PHP Event Management System.
+          Preserves the native PHP + PDO stack (SQLite, MySQL, PostgreSQL) while replacing legacy
+          procedural scripts and third-party UI bloat with PSR-4 services, 100% PCOV line coverage,
+          self-hosted JetBrainsMono Nerd Font, and 19 custom headless-Blender 2D outline icons.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/VoxDroid/Event-Management-System/releases/tag/v2.0.0" target="_blank" rel="noopener">
+            <img class="icon" src="assets/icons/database.png" alt="">
+            <span>Download v2.0.0</span>
+          </a>
+          <a class="btn" href="https://github.com/VoxDroid/Event-Management-System" target="_blank" rel="noopener">
+            <img class="icon" src="assets/icons/shield.png" alt="">
+            <span>Repository</span>
+          </a>
+          <a class="btn" href="#simulator">
+            <img class="icon" src="assets/icons/calendar.png" alt="">
+            <span>Conflict Simulator</span>
+          </a>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-val">100.0%</div>
+          <div class="metric-lbl">Line Coverage (871/871)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">55 / 55</div>
+          <div class="metric-lbl">Methods Covered</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">19 PNG</div>
+          <div class="metric-lbl">Blender Outline Icons</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">3 Themes</div>
+          <div class="metric-lbl">WCAG-AA Palettes</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="simulator" class="section">
+      <div class="section-head">
+        <h2 class="section-title">
+          <img class="icon" src="assets/icons/clock.png" alt="">
+          <span>Interactive Facility Conflict Simulator</span>
+        </h2>
+        <span class="section-sub">Mirrors VoxDroid\EMS\EventService overlap guard</span>
+      </div>
+      <div class="sim-grid">
+        <form id="sim-form" class="panel">
+          <div class="field">
+            <label for="sim-title">Event Title</label>
+            <input id="sim-title" type="text" value="Release Readiness Check" required>
+          </div>
+          <div class="field">
+            <label for="sim-facility">Facility</label>
+            <select id="sim-facility">
+              <option>Main Auditorium</option>
+              <option>Engineering Hall B</option>
+              <option>Innovation Lab 204</option>
+              <option>Outdoor Courtyard</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sim-date">Date</label>
+            <input id="sim-date" type="date" value="2026-12-20" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sim-start">Start Time</label>
+              <input id="sim-start" type="time" value="10:00" required>
+            </div>
+            <div class="field">
+              <label for="sim-end">End Time</label>
+              <input id="sim-end" type="time" value="11:30" required>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">
+            <img class="icon" src="assets/icons/plus.png" alt="">
+            <span>Test Facility Booking</span>
+          </button>
+          <div id="sim-status" class="status-banner" role="status" aria-live="polite">
+            Try submitting 10:00-11:30 in Main Auditorium to trigger an overlap rejection, or switch facilities to queue a booking.
+          </div>
+        </form>
+
+        <div class="panel">
+          <div class="filter-bar" role="group" aria-label="Status Filter">
+            <button class="filter-btn active" type="button" data-filter="all">All</button>
+            <button class="filter-btn" type="button" data-filter="ongoing">Ongoing</button>
+            <button class="filter-btn" type="button" data-filter="approved">Approved</button>
+            <button class="filter-btn" type="button" data-filter="pending">Pending</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Event</th>
+                  <th>Facility</th>
+                  <th>Schedule Window</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="sim-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="previews" class="section">
+      <div class="section-head">
+        <h2 class="section-title">
+          <img class="icon" src="assets/icons/home.png" alt="">
+          <span>Live Application Previews (2x Retina)</span>
+        </h2>
+        <span class="section-sub">Captured directly from PHP 8.2 runtime</span>
+      </div>
+      <div class="preview-tabs">
+        <button class="filter-btn active" type="button" data-preview="graphite">Dashboard -- Graphite</button>
+        <button class="filter-btn" type="button" data-preview="paper">Calendar -- Paper</button>
+        <button class="filter-btn" type="button" data-preview="nordic">Admin -- Nordic</button>
+      </div>
+      <div class="preview-frame">
+        <img id="preview-img" src="assets/preview/dashboard_graphite.png" alt="EMS Dashboard in Graphite theme">
+        <div id="preview-caption" class="preview-caption">
+          Graphite (Default Dark) -- Operational Dashboard with live status filters, custom Blender outline iconography, and JetBrainsMono Nerd Font.
+        </div>
+      </div>
+    </section>
+
+    <section id="icons" class="section">
+      <div class="section-head">
+        <h2 class="section-title">
+          <img class="icon" src="assets/icons/building.png" alt="">
+          <span>Custom Headless-Blender Iconography</span>
+        </h2>
+        <span class="section-sub">Rendered via scripts/blender/render_icons.py (Blender 3.4.1)</span>
+      </div>
+      <div class="icon-grid">
+        <div class="icon-card brand-card"><img src="assets/icons/ems-logo.png" alt="ems-logo"><span class="icon-name">ems-logo</span></div>
+        <div class="icon-card"><img src="assets/icons/building.png" alt="building"><span class="icon-name">building</span></div>
+        <div class="icon-card"><img src="assets/icons/calendar.png" alt="calendar"><span class="icon-name">calendar</span></div>
+        <div class="icon-card"><img src="assets/icons/check.png" alt="check"><span class="icon-name">check</span></div>
+        <div class="icon-card"><img src="assets/icons/clock.png" alt="clock"><span class="icon-name">clock</span></div>
+        <div class="icon-card"><img src="assets/icons/close.png" alt="close"><span class="icon-name">close</span></div>
+        <div class="icon-card"><img src="assets/icons/comment.png" alt="comment"><span class="icon-name">comment</span></div>
+        <div class="icon-card"><img src="assets/icons/database.png" alt="database"><span class="icon-name">database</span></div>
+        <div class="icon-card"><img src="assets/icons/home.png" alt="home"><span class="icon-name">home</span></div>
+        <div class="icon-card"><img src="assets/icons/list.png" alt="list"><span class="icon-name">list</span></div>
+        <div class="icon-card"><img src="assets/icons/login.png" alt="login"><span class="icon-name">login</span></div>
+        <div class="icon-card"><img src="assets/icons/logout.png" alt="logout"><span class="icon-name">logout</span></div>
+        <div class="icon-card"><img src="assets/icons/plus.png" alt="plus"><span class="icon-name">plus</span></div>
+        <div class="icon-card"><img src="assets/icons/search.png" alt="search"><span class="icon-name">search</span></div>
+        <div class="icon-card"><img src="assets/icons/shield.png" alt="shield"><span class="icon-name">shield</span></div>
+        <div class="icon-card"><img src="assets/icons/theme.png" alt="theme"><span class="icon-name">theme</span></div>
+        <div class="icon-card"><img src="assets/icons/thumb-up.png" alt="thumb-up"><span class="icon-name">thumb-up</span></div>
+        <div class="icon-card"><img src="assets/icons/thumb-down.png" alt="thumb-down"><span class="icon-name">thumb-down</span></div>
+        <div class="icon-card"><img src="assets/icons/user.png" alt="user"><span class="icon-name">user</span></div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="section-head">
+        <h2 class="section-title">
+          <img class="icon" src="assets/icons/list.png" alt="">
+          <span>PSR-4 Architecture &amp; Quick Start</span>
+        </h2>
+        <span class="section-sub">CI-enforced PHP 8.2 / 8.3 / 8.4 matrix</span>
+      </div>
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Responsibility</th>
+                <th>Coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>src/Config.php</td><td>Environment configuration &amp; DSN normalization</td><td>100.00%</td></tr>
+              <tr><td>src/Database.php</td><td>Portable PDO layer (SQLite / MySQL / PostgreSQL) + SQL dump</td><td>100.00%</td></tr>
+              <tr><td>src/Security.php</td><td>CSRF tokens, password hashing, XSS escaping, CSP headers</td><td>100.00%</td></tr>
+              <tr><td>src/AuthService.php</td><td>Registration, authentication, suspension checks, recovery</td><td>100.00%</td></tr>
+              <tr><td>src/EventService.php</td><td>Event lifecycle, facility conflict guard, status transitions</td><td>100.00%</td></tr>
+              <tr><td>src/CommentService.php</td><td>Comments, moderation, and upvote/downvote reactions</td><td>100.00%</td></tr>
+              <tr><td>src/AdminService.php</td><td>Approvals, user role/status controls, backup &amp; restore</td><td>100.00%</td></tr>
+              <tr><td>src/CalendarService.php</td><td>Monthly calendar matrix computation</td><td>100.00%</td></tr>
+              <tr><td>src/Router.php</td><td>Front controller routing &amp; template dispatch</td><td>100.00%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <pre class="code-block">git clone https://github.com/VoxDroid/Event-Management-System.git
+cd Event-Management-System
+composer install
+php bin/ems migrate
+php -S 127.0.0.1:8080 -t public</pre>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Event Management System v2.0.0 -- MIT License -- Maintained by <a href="https://github.com/VoxDroid" target="_blank" rel="noopener">VoxDroid</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
