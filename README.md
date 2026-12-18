@@ -15,7 +15,7 @@
 
 ## Overview
 
-**EMS v2.2.1** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while delivering end-to-end security hardening, RFC 5545 iCalendar compliance, WCAG AA / 1.4.11 accessibility, and 100% PCOV test coverage:
+**EMS v2.2.2** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while delivering end-to-end security hardening, RFC 5545 iCalendar compliance, WCAG AA / 1.4.11 accessibility, and 100% PCOV test coverage:
 
 - **Apple HIG Neutral UI & Accessibility:** Self-hosted **JetBrainsMono Nerd Font**, frosted translucent glass navigation, three WCAG AA monochrome themes (`Graphite` Obsidian, `Paper` Alabaster, `Nordic` Titanium), global `:focus-visible` outlines, `forced-colors` support, `prefers-reduced-motion` compliance, skip-to-content navigation, zero emojis, and zero Bootstrap/jQuery bloat.
 - **Studio-Lit 3D & Precision Blender Iconography:** 3D satin-aluminum hexagonal emblem with brushed titanium outline ring plus 18 optically centered, continuous-spline SF-Symbols-grade in-app icons rendered reproducibly via `scripts/blender/render_icons.py` using the in-repo reference asset.
@@ -75,6 +75,25 @@ Open `http://127.0.0.1:8080`. Default development accounts (only created when `-
 1. Point your virtual host document root to `public/` (`public/.htaccess` enables `mod_rewrite`, disables directory listing/dotfiles, and sets baseline security headers on Apache).
 2. Configure `.env` with `APP_ENV=production`, `DB_DRIVER=mysql` or `DB_DRIVER=pgsql`, non-root credentials, and `APP_TRUSTED_PROXIES` if behind a reverse proxy.
 3. Run `php bin/ems init` to create tables and secondary indexes idempotently.
+
+## Docker Deployment
+
+Run EMS with zero local PHP setup using the included `Dockerfile` and `docker-compose.yml`:
+
+```bash
+# Default zero-config SQLite stack (http://localhost:8080)
+docker compose up -d --build
+
+# MySQL 8.4 stack (http://localhost:8081)
+MYSQL_PASSWORD=your_strong_pass MYSQL_ROOT_PASSWORD=your_root_pass \
+  docker compose --profile mysql up -d --build
+
+# PostgreSQL 16 stack (http://localhost:8082)
+POSTGRES_PASSWORD=your_strong_pass \
+  docker compose --profile postgres up -d --build
+```
+
+The container serves `/var/www/html/public` via hardened Apache (`ServerTokens Prod`, `mod_rewrite`, `mod_headers`), runs `php bin/ems init` on startup, and includes a built-in `/api/health` Docker `HEALTHCHECK`.
 
 ## Testing & Verification
 

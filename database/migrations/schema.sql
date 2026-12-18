@@ -1,4 +1,4 @@
--- EMS v2.2.1 Reference Schema (SQLite DDL; MySQL 8.0+ / PostgreSQL 14+ use Database::migrate() auto-DDL)
+-- EMS v2.2.2 Reference Schema (SQLite DDL; MySQL 8.0+ / PostgreSQL 14+ use Database::migrate() auto-DDL)
 -- For MySQL, replace INTEGER PRIMARY KEY AUTOINCREMENT with INT AUTO_INCREMENT PRIMARY KEY and append ENGINE=InnoDB DEFAULT CHARSET=utf8mb4.
 -- For PostgreSQL, replace INTEGER PRIMARY KEY AUTOINCREMENT with SERIAL PRIMARY KEY.
 
