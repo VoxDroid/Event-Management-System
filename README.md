@@ -15,10 +15,10 @@
 
 ## Overview
 
-**EMS v2.0.0** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while overhauling the architecture, security posture, test coverage, and visual design:
+**EMS v2.1.0** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while overhauling the architecture, security posture, test coverage, and visual design:
 
-- **Architectural UI & Typography:** Self-hosted **JetBrainsMono Nerd Font**, 1px hairline grid layout, three WCAG-AA themes (`Graphite`, `Paper`, `Nordic`), zero emojis, and zero Bootstrap/jQuery bloat.
-- **Custom Headless Blender Iconography:** App emblem and all 18 in-app 2D smooth-outline icons rendered reproducibly via `scripts/blender/render_icons.py`.
+- **Apple HIG Neutral UI & Motion:** Self-hosted **JetBrainsMono Nerd Font**, frosted translucent glass navigation, three refined monochrome themes (`Graphite` Obsidian, `Paper` Alabaster, `Nordic` Titanium), smooth Apple-curve transitions, zero emojis, and zero Bootstrap/jQuery bloat.
+- **Studio-Lit 3D & Precision Blender Iconography:** 3D satin-aluminum hexagonal emblem with brushed titanium outline ring plus 18 continuous-spline SF-Symbols-grade in-app icons rendered reproducibly via `scripts/blender/render_icons.py`.
 - **Conflict-Free Facility Scheduling:** Real-time `/api/conflict` endpoint plus server-side overlap checks on request submission and administrator approval.
 - **Interactive Calendar & iCal Export:** Month grid with per-day event scheduling and RFC 5545 `.ics` export (`/calendar.ics`).
 - **Hardened Security:** CSRF tokens on every POST form, strict CSP and security headers, PDO prepared statements everywhere, Argon2id/bcrypt password hashing, account suspension enforcement, and HTML output escaping.

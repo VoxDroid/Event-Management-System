@@ -2,6 +2,17 @@
 
 All notable changes to **Event Management System (EMS)** are documented in this file.
 
+## [2.1.0] - 2026-12-18
+
+### Apple HIG Design & Motion Overhaul
+- Replaced high-saturation multi-color palette with an **Apple Human Interface Guidelines (HIG)** neutral monochrome design system across three curated themes: **Graphite** (Obsidian Dark), **Paper** (Alabaster Light), and **Nordic** (Natural Titanium).
+- Added frosted translucent glass navigation (`backdrop-filter: saturate(180%) blur(22px)`) with scroll-elevated depth, tactile pill CTAs, subtle neutral status micro-dots, staggered entrance animations (`cubic-bezier(0.22, 1, 0.36, 1)`), smooth theme transitions, and full `prefers-reduced-motion` support.
+- Hardened mobile layout (`390px` viewport) with wrapping topbar actions and zero horizontal overflow.
+
+### Studio 3D & SF-Symbols-Grade Blender Iconography
+- Rebuilt `scripts/blender/render_icons.py` using Cycles studio lighting and OpenCV contour extrusion to generate a dimensional 3D satin-aluminum hexagonal monogram `EMS_Icon.png` / `ems-logo.png` faithful to the original emblem with a brushed titanium outer outline ring.
+- Replaced all 18 in-app UI icons with mathematically filleted, continuous-spline Blender Cycles renders sized cleanly at `18px` across navigation, KPI cards, buttons, and event metadata.
+
 ## [2.0.0] - 2026-12-18
 
 ### Architecture & Security

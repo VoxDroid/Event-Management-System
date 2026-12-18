@@ -29,7 +29,7 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
         <a href="/" class="brand">
             <img src="/assets/icons/ems-logo.png" alt="EMS Logo">
             <span>EMS</span>
-            <span class="brand-tag">v2.0</span>
+            <span class="brand-tag">v2.1</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary Navigation">
@@ -93,7 +93,7 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
 
 <footer class="footer">
     <div class="footer-inner">
-        <span>EMS v2.0.0 — Event &amp; Facility Management System (MIT License)</span>
+        <span>EMS v2.1.0 — Event &amp; Facility Management System (MIT License)</span>
         <span>PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Self-Hosted JetBrainsMono Nerd Font</span>
     </div>
 </footer>
