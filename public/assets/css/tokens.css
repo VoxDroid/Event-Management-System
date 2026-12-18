@@ -1,105 +1,157 @@
 @font-face {
     font-family: "JetBrainsMono Nerd Font";
-    src: url("/assets/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
+    src: url("../fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
     font-family: "JetBrainsMono Nerd Font";
-    src: url("/assets/fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
+    src: url("../fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
     font-weight: 500;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
     font-family: "JetBrainsMono Nerd Font";
-    src: url("/assets/fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
+    src: url("../fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
     font-weight: 600;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
     font-family: "JetBrainsMono Nerd Font";
-    src: url("/assets/fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
+    src: url("../fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
     font-weight: 700;
     font-style: normal;
     font-display: swap;
 }
 
+/* Apple Human Interface Guidelines Inspired Neutral Surface & Motion System */
+:root {
+    --font-mono: "JetBrainsMono Nerd Font", ui-monospace, SFMono-Regular, monospace;
+    --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --radius-pill: 9999px;
+}
+
+/* Graphite — Apple Obsidian Dark (Default) */
 :root,
 [data-theme="graphite"] {
-    --font-mono: "JetBrainsMono Nerd Font", monospace;
-    --bg: #111317;
-    --bg-elev: #171a21;
-    --bg-panel: #1d212b;
-    --bg-hover: #252a36;
-    --border: #2c3342;
-    --border-strong: #3e475a;
-    --text: #eef1f6;
-    --text-muted: #9aa4b5;
-    --accent: #e07442;
-    --accent-contrast: #111317;
-    --accent-soft: rgba(224, 116, 66, 0.14);
-    --ok: #3fbf7f;
-    --ok-soft: rgba(63, 191, 127, 0.14);
-    --warn: #e5a93c;
-    --warn-soft: rgba(229, 169, 60, 0.14);
-    --danger: #e45c5c;
-    --danger-soft: rgba(228, 92, 92, 0.14);
-    --info: #56a8e5;
-    --info-soft: rgba(86, 168, 229, 0.14);
+    --bg: #000000;
+    --bg-elev: #111113;
+    --bg-panel: #161618;
+    --bg-surface-2: #1f1f23;
+    --bg-hover: #26262b;
+    --glass-bg: rgba(14, 14, 16, 0.78);
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f5f5f7;
+    --text-muted: #98989f;
+    --text-subtle: #6e6e73;
+    --accent: #f5f5f7;
+    --accent-hover: #ffffff;
+    --accent-contrast: #000000;
+    --accent-soft: rgba(255, 255, 255, 0.09);
+    --focus-ring: rgba(255, 255, 255, 0.24);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+    --shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    --dot-ongoing: #30d158;
+    --dot-active: #0a84ff;
+    --dot-pending: #ffd60a;
+    --dot-denied: #ff453a;
+    --dot-completed: #8e8e93;
+    --pill-bg: rgba(255, 255, 255, 0.055);
+    --pill-border: rgba(255, 255, 255, 0.10);
+    --danger: #ff6961;
+    --danger-soft: rgba(255, 69, 58, 0.12);
+    --ok: #30d158;
+    --ok-soft: rgba(48, 209, 88, 0.11);
+    --info: #64d2ff;
+    --info-soft: rgba(10, 132, 255, 0.11);
 }
 
+/* Paper — Apple Alabaster Light */
 [data-theme="paper"] {
-    --bg: #f5f3ee;
-    --bg-elev: #fbfaf7;
+    --bg: #f5f5f7;
+    --bg-elev: #ffffff;
     --bg-panel: #ffffff;
-    --bg-hover: #ece8df;
-    --border: #d5cfc3;
-    --border-strong: #b4ab9a;
-    --text: #181a1f;
-    --text-muted: #555c69;
-    --accent: #b84a1e;
+    --bg-surface-2: #f0f0f3;
+    --bg-hover: #e8e8ed;
+    --glass-bg: rgba(251, 251, 253, 0.80);
+    --border: rgba(0, 0, 0, 0.075);
+    --border-strong: rgba(0, 0, 0, 0.15);
+    --text: #1d1d1f;
+    --text-muted: #6e6e73;
+    --text-subtle: #86868b;
+    --accent: #1d1d1f;
+    --accent-hover: #000000;
     --accent-contrast: #ffffff;
-    --accent-soft: rgba(184, 74, 30, 0.11);
-    --ok: #1b7a4b;
-    --ok-soft: rgba(27, 122, 75, 0.11);
-    --warn: #9a6508;
-    --warn-soft: rgba(154, 101, 8, 0.11);
-    --danger: #b42b2b;
-    --danger-soft: rgba(180, 43, 43, 0.11);
-    --info: #1c5f94;
-    --info-soft: rgba(28, 95, 148, 0.11);
+    --accent-soft: rgba(0, 0, 0, 0.06);
+    --focus-ring: rgba(0, 0, 0, 0.18);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+    --dot-ongoing: #248a3d;
+    --dot-active: #0071e3;
+    --dot-pending: #b25000;
+    --dot-denied: #d70015;
+    --dot-completed: #86868b;
+    --pill-bg: rgba(0, 0, 0, 0.04);
+    --pill-border: rgba(0, 0, 0, 0.08);
+    --danger: #d70015;
+    --danger-soft: rgba(215, 0, 21, 0.08);
+    --ok: #248a3d;
+    --ok-soft: rgba(36, 138, 61, 0.08);
+    --info: #0071e3;
+    --info-soft: rgba(0, 113, 227, 0.08);
 }
 
+/* Nordic — Apple Natural Titanium Slate */
 [data-theme="nordic"] {
-    --bg: #0f171e;
-    --bg-elev: #15202b;
-    --bg-panel: #1b2836;
-    --bg-hover: #223344;
-    --border: #2b3e52;
-    --border-strong: #3e5873;
-    --text: #eaf2f8;
-    --text-muted: #93acc2;
-    --accent: #4ec4d4;
-    --accent-contrast: #0b1319;
-    --accent-soft: rgba(78, 196, 212, 0.14);
-    --ok: #52c997;
-    --ok-soft: rgba(82, 201, 151, 0.14);
-    --warn: #e5b75a;
-    --warn-soft: rgba(229, 183, 90, 0.14);
-    --danger: #eb6f6f;
-    --danger-soft: rgba(235, 111, 111, 0.14);
-    --info: #6cb4ee;
-    --info-soft: rgba(108, 180, 238, 0.14);
+    --bg: #141518;
+    --bg-elev: #1b1d22;
+    --bg-panel: #202329;
+    --bg-surface-2: #282c34;
+    --bg-hover: #30353f;
+    --glass-bg: rgba(24, 26, 31, 0.80);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #eceef2;
+    --text-muted: #98a0ad;
+    --text-subtle: #6d7583;
+    --accent: #e5e7eb;
+    --accent-hover: #ffffff;
+    --accent-contrast: #141518;
+    --accent-soft: rgba(229, 231, 235, 0.10);
+    --focus-ring: rgba(229, 231, 235, 0.24);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+    --shadow-hover: 0 16px 38px rgba(0, 0, 0, 0.50), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    --dot-ongoing: #32d74b;
+    --dot-active: #5ac8fa;
+    --dot-pending: #ffd60a;
+    --dot-denied: #ff453a;
+    --dot-completed: #8e8e93;
+    --pill-bg: rgba(255, 255, 255, 0.06);
+    --pill-border: rgba(255, 255, 255, 0.11);
+    --danger: #ff6961;
+    --danger-soft: rgba(255, 69, 58, 0.13);
+    --ok: #32d74b;
+    --ok-soft: rgba(50, 215, 75, 0.12);
+    --info: #64d2ff;
+    --info-soft: rgba(100, 210, 255, 0.12);
 }
 
-/* Custom Headless-Blender 2D Outline Icon System (strict CSP-safe, zero inline styles) */
+/* Custom Headless-Blender Precision SF-Symbols-Grade Icon System (strict CSP-safe) */
 .ems-icon {
     display: inline-block;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
     background-color: currentColor;
     -webkit-mask-size: contain;
@@ -109,25 +161,26 @@
     -webkit-mask-position: center;
     mask-position: center;
     vertical-align: middle;
+    transition: transform 220ms var(--ease-apple), opacity 200ms ease;
 }
-.ems-icon-sm { width: 14px; height: 14px; }
-.ems-icon-lg { width: 20px; height: 20px; }
+.ems-icon-sm { width: 15px; height: 15px; }
+.ems-icon-lg { width: 22px; height: 22px; }
 
-.ems-icon-home       { -webkit-mask-image: url("/assets/icons/home.png");       mask-image: url("/assets/icons/home.png"); }
-.ems-icon-calendar   { -webkit-mask-image: url("/assets/icons/calendar.png");   mask-image: url("/assets/icons/calendar.png"); }
-.ems-icon-plus       { -webkit-mask-image: url("/assets/icons/plus.png");       mask-image: url("/assets/icons/plus.png"); }
-.ems-icon-list       { -webkit-mask-image: url("/assets/icons/list.png");       mask-image: url("/assets/icons/list.png"); }
-.ems-icon-shield     { -webkit-mask-image: url("/assets/icons/shield.png");     mask-image: url("/assets/icons/shield.png"); }
-.ems-icon-search     { -webkit-mask-image: url("/assets/icons/search.png");     mask-image: url("/assets/icons/search.png"); }
-.ems-icon-user       { -webkit-mask-image: url("/assets/icons/user.png");       mask-image: url("/assets/icons/user.png"); }
-.ems-icon-logout     { -webkit-mask-image: url("/assets/icons/logout.png");     mask-image: url("/assets/icons/logout.png"); }
-.ems-icon-login      { -webkit-mask-image: url("/assets/icons/login.png");      mask-image: url("/assets/icons/login.png"); }
-.ems-icon-check      { -webkit-mask-image: url("/assets/icons/check.png");      mask-image: url("/assets/icons/check.png"); }
-.ems-icon-close      { -webkit-mask-image: url("/assets/icons/close.png");      mask-image: url("/assets/icons/close.png"); }
-.ems-icon-clock      { -webkit-mask-image: url("/assets/icons/clock.png");      mask-image: url("/assets/icons/clock.png"); }
-.ems-icon-building   { -webkit-mask-image: url("/assets/icons/building.png");   mask-image: url("/assets/icons/building.png"); }
-.ems-icon-comment    { -webkit-mask-image: url("/assets/icons/comment.png");    mask-image: url("/assets/icons/comment.png"); }
-.ems-icon-thumb-up   { -webkit-mask-image: url("/assets/icons/thumb-up.png");   mask-image: url("/assets/icons/thumb-up.png"); }
-.ems-icon-thumb-down { -webkit-mask-image: url("/assets/icons/thumb-down.png"); mask-image: url("/assets/icons/thumb-down.png"); }
-.ems-icon-database   { -webkit-mask-image: url("/assets/icons/database.png");   mask-image: url("/assets/icons/database.png"); }
-.ems-icon-theme      { -webkit-mask-image: url("/assets/icons/theme.png");      mask-image: url("/assets/icons/theme.png"); }
+.ems-icon-home       { -webkit-mask-image: url("../icons/home.png");       mask-image: url("../icons/home.png"); }
+.ems-icon-calendar   { -webkit-mask-image: url("../icons/calendar.png");   mask-image: url("../icons/calendar.png"); }
+.ems-icon-plus       { -webkit-mask-image: url("../icons/plus.png");       mask-image: url("../icons/plus.png"); }
+.ems-icon-list       { -webkit-mask-image: url("../icons/list.png");       mask-image: url("../icons/list.png"); }
+.ems-icon-shield     { -webkit-mask-image: url("../icons/shield.png");     mask-image: url("../icons/shield.png"); }
+.ems-icon-search     { -webkit-mask-image: url("../icons/search.png");     mask-image: url("../icons/search.png"); }
+.ems-icon-user       { -webkit-mask-image: url("../icons/user.png");       mask-image: url("../icons/user.png"); }
+.ems-icon-logout     { -webkit-mask-image: url("../icons/logout.png");     mask-image: url("../icons/logout.png"); }
+.ems-icon-login      { -webkit-mask-image: url("../icons/login.png");      mask-image: url("../icons/login.png"); }
+.ems-icon-check      { -webkit-mask-image: url("../icons/check.png");      mask-image: url("../icons/check.png"); }
+.ems-icon-close      { -webkit-mask-image: url("../icons/close.png");      mask-image: url("../icons/close.png"); }
+.ems-icon-clock      { -webkit-mask-image: url("../icons/clock.png");      mask-image: url("../icons/clock.png"); }
+.ems-icon-building   { -webkit-mask-image: url("../icons/building.png");   mask-image: url("../icons/building.png"); }
+.ems-icon-comment    { -webkit-mask-image: url("../icons/comment.png");    mask-image: url("../icons/comment.png"); }
+.ems-icon-thumb-up   { -webkit-mask-image: url("../icons/thumb-up.png");   mask-image: url("../icons/thumb-up.png"); }
+.ems-icon-thumb-down { -webkit-mask-image: url("../icons/thumb-down.png"); mask-image: url("../icons/thumb-down.png"); }
+.ems-icon-database   { -webkit-mask-image: url("../icons/database.png");   mask-image: url("../icons/database.png"); }
+.ems-icon-theme      { -webkit-mask-image: url("../icons/theme.png");      mask-image: url("../icons/theme.png"); }

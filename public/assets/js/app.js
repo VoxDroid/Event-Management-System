@@ -1,9 +1,17 @@
 (function () {
     const STORAGE_KEY = "ems_theme";
     const THEMES = ["graphite", "paper", "nordic"];
+    let switchTimer = null;
 
-    function applyTheme(theme) {
+    function applyTheme(theme, animate) {
         const chosen = THEMES.includes(theme) ? theme : "graphite";
+        if (animate) {
+            document.documentElement.classList.add("theme-switching");
+            if (switchTimer) clearTimeout(switchTimer);
+            switchTimer = setTimeout(() => {
+                document.documentElement.classList.remove("theme-switching");
+            }, 340);
+        }
         document.documentElement.setAttribute("data-theme", chosen);
         try {
             localStorage.setItem(STORAGE_KEY, chosen);
@@ -19,11 +27,21 @@
     try {
         saved = localStorage.getItem(STORAGE_KEY) || "graphite";
     } catch (_) {}
-    applyTheme(queryTheme || saved);
+    applyTheme(queryTheme || saved, false);
 
     document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
-        btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-pick")));
+        btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-pick"), true));
     });
+
+    // Subtle scroll-elevated frosted glass topbar
+    const topbar = document.querySelector(".topbar");
+    if (topbar) {
+        const syncScroll = () => {
+            topbar.classList.toggle("is-scrolled", window.scrollY > 8);
+        };
+        syncScroll();
+        window.addEventListener("scroll", syncScroll, { passive: true });
+    }
 
     // Live facility conflict check on /request
     const conflictForm = document.querySelector("[data-conflict-form]");
