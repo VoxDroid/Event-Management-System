@@ -1,0 +1,133 @@
+@font-face {
+    font-family: "JetBrainsMono Nerd Font";
+    src: url("/assets/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "JetBrainsMono Nerd Font";
+    src: url("/assets/fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "JetBrainsMono Nerd Font";
+    src: url("/assets/fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "JetBrainsMono Nerd Font";
+    src: url("/assets/fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root,
+[data-theme="graphite"] {
+    --font-mono: "JetBrainsMono Nerd Font", monospace;
+    --bg: #111317;
+    --bg-elev: #171a21;
+    --bg-panel: #1d212b;
+    --bg-hover: #252a36;
+    --border: #2c3342;
+    --border-strong: #3e475a;
+    --text: #eef1f6;
+    --text-muted: #9aa4b5;
+    --accent: #e07442;
+    --accent-contrast: #111317;
+    --accent-soft: rgba(224, 116, 66, 0.14);
+    --ok: #3fbf7f;
+    --ok-soft: rgba(63, 191, 127, 0.14);
+    --warn: #e5a93c;
+    --warn-soft: rgba(229, 169, 60, 0.14);
+    --danger: #e45c5c;
+    --danger-soft: rgba(228, 92, 92, 0.14);
+    --info: #56a8e5;
+    --info-soft: rgba(86, 168, 229, 0.14);
+}
+
+[data-theme="paper"] {
+    --bg: #f5f3ee;
+    --bg-elev: #fbfaf7;
+    --bg-panel: #ffffff;
+    --bg-hover: #ece8df;
+    --border: #d5cfc3;
+    --border-strong: #b4ab9a;
+    --text: #181a1f;
+    --text-muted: #555c69;
+    --accent: #b84a1e;
+    --accent-contrast: #ffffff;
+    --accent-soft: rgba(184, 74, 30, 0.11);
+    --ok: #1b7a4b;
+    --ok-soft: rgba(27, 122, 75, 0.11);
+    --warn: #9a6508;
+    --warn-soft: rgba(154, 101, 8, 0.11);
+    --danger: #b42b2b;
+    --danger-soft: rgba(180, 43, 43, 0.11);
+    --info: #1c5f94;
+    --info-soft: rgba(28, 95, 148, 0.11);
+}
+
+[data-theme="nordic"] {
+    --bg: #0f171e;
+    --bg-elev: #15202b;
+    --bg-panel: #1b2836;
+    --bg-hover: #223344;
+    --border: #2b3e52;
+    --border-strong: #3e5873;
+    --text: #eaf2f8;
+    --text-muted: #93acc2;
+    --accent: #4ec4d4;
+    --accent-contrast: #0b1319;
+    --accent-soft: rgba(78, 196, 212, 0.14);
+    --ok: #52c997;
+    --ok-soft: rgba(82, 201, 151, 0.14);
+    --warn: #e5b75a;
+    --warn-soft: rgba(229, 183, 90, 0.14);
+    --danger: #eb6f6f;
+    --danger-soft: rgba(235, 111, 111, 0.14);
+    --info: #6cb4ee;
+    --info-soft: rgba(108, 180, 238, 0.14);
+}
+
+/* Custom Headless-Blender 2D Outline Icon System (strict CSP-safe, zero inline styles) */
+.ems-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    vertical-align: middle;
+}
+.ems-icon-sm { width: 14px; height: 14px; }
+.ems-icon-lg { width: 20px; height: 20px; }
+
+.ems-icon-home       { -webkit-mask-image: url("/assets/icons/home.png");       mask-image: url("/assets/icons/home.png"); }
+.ems-icon-calendar   { -webkit-mask-image: url("/assets/icons/calendar.png");   mask-image: url("/assets/icons/calendar.png"); }
+.ems-icon-plus       { -webkit-mask-image: url("/assets/icons/plus.png");       mask-image: url("/assets/icons/plus.png"); }
+.ems-icon-list       { -webkit-mask-image: url("/assets/icons/list.png");       mask-image: url("/assets/icons/list.png"); }
+.ems-icon-shield     { -webkit-mask-image: url("/assets/icons/shield.png");     mask-image: url("/assets/icons/shield.png"); }
+.ems-icon-search     { -webkit-mask-image: url("/assets/icons/search.png");     mask-image: url("/assets/icons/search.png"); }
+.ems-icon-user       { -webkit-mask-image: url("/assets/icons/user.png");       mask-image: url("/assets/icons/user.png"); }
+.ems-icon-logout     { -webkit-mask-image: url("/assets/icons/logout.png");     mask-image: url("/assets/icons/logout.png"); }
+.ems-icon-login      { -webkit-mask-image: url("/assets/icons/login.png");      mask-image: url("/assets/icons/login.png"); }
+.ems-icon-check      { -webkit-mask-image: url("/assets/icons/check.png");      mask-image: url("/assets/icons/check.png"); }
+.ems-icon-close      { -webkit-mask-image: url("/assets/icons/close.png");      mask-image: url("/assets/icons/close.png"); }
+.ems-icon-clock      { -webkit-mask-image: url("/assets/icons/clock.png");      mask-image: url("/assets/icons/clock.png"); }
+.ems-icon-building   { -webkit-mask-image: url("/assets/icons/building.png");   mask-image: url("/assets/icons/building.png"); }
+.ems-icon-comment    { -webkit-mask-image: url("/assets/icons/comment.png");    mask-image: url("/assets/icons/comment.png"); }
+.ems-icon-thumb-up   { -webkit-mask-image: url("/assets/icons/thumb-up.png");   mask-image: url("/assets/icons/thumb-up.png"); }
+.ems-icon-thumb-down { -webkit-mask-image: url("/assets/icons/thumb-down.png"); mask-image: url("/assets/icons/thumb-down.png"); }
+.ems-icon-database   { -webkit-mask-image: url("/assets/icons/database.png");   mask-image: url("/assets/icons/database.png"); }
+.ems-icon-theme      { -webkit-mask-image: url("/assets/icons/theme.png");      mask-image: url("/assets/icons/theme.png"); }

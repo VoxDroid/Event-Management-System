@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use VoxDroid\EMS\AdminService;
+use VoxDroid\EMS\Config;
+use VoxDroid\EMS\Database;
+use VoxDroid\EMS\EventService;
+
+/** @var Config $config */
+$config = require dirname(__DIR__) . '/config/app.php';
+$pdo = Database::connect($config);
+Database::migrate($pdo);
+
+$cmd = $argv[1] ?? 'stats';
+$now = date('Y-m-d H:i:s');
+
+switch ($cmd) {
+    case 'init':
+        Database::seedDefaults($pdo, $now);
+        echo "Database migrated and seeded ({$config->dbDriver}).\n";
+        break;
+    case 'sync':
+        $count = (new EventService($pdo))->syncStatuses($now);
+        echo "Synchronized {$count} event status transition(s).\n";
+        break;
+    case 'backup':
+        echo (new AdminService($pdo))->exportBackupJson() . "\n";
+        break;
+    case 'stats':
+    default:
+        echo json_encode((new AdminService($pdo))->dashboardStats(), JSON_PRETTY_PRINT) . "\n";
+        break;
+}
