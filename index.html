@@ -1,249 +1,711 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" data-theme="graphite">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EMS v2.0.0 -- Event Management System</title>
+  <title>EMS v2.1.0 — Event Management System</title>
+  <meta name="description" content="Open-source PHP 8.2+ event scheduling, conflict-checked facility management, RBAC, and interactive calendar platform with Apple HIG neutral design and studio Blender iconography.">
   <link rel="icon" type="image/png" href="assets/icons/ems-logo.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="assets/fonts/JetBrainsMonoNerdFont-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/JetBrainsMonoNerdFont-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: "JetBrainsMono Nerd Font";
+      src: url("assets/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrainsMono Nerd Font";
+      src: url("assets/fonts/JetBrainsMonoNerdFont-Medium.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrainsMono Nerd Font";
+      src: url("assets/fonts/JetBrainsMonoNerdFont-SemiBold.woff2") format("woff2");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrainsMono Nerd Font";
+      src: url("assets/fonts/JetBrainsMonoNerdFont-Bold.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root, [data-theme="graphite"] {
+      --bg: #000000;
+      --bg-elev: #0c0c0e;
+      --surface: #161618;
+      --surface-hover: #1e1e21;
+      --glass: rgba(12, 12, 14, 0.78);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --text: #f5f5f7;
+      --text-secondary: #a1a1a6;
+      --text-muted: #6e6e73;
+      --accent: #f5f5f7;
+      --accent-ink: #000000;
+      --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="paper"] {
+      --bg: #f5f5f7;
+      --bg-elev: #fbfbfd;
+      --surface: #ffffff;
+      --surface-hover: #f0f0f3;
+      --glass: rgba(251, 251, 253, 0.80);
+      --border: rgba(0, 0, 0, 0.09);
+      --border-strong: rgba(0, 0, 0, 0.18);
+      --text: #1d1d1f;
+      --text-secondary: #515154;
+      --text-muted: #86868b;
+      --accent: #1d1d1f;
+      --accent-ink: #ffffff;
+      --shadow-card: 0 20px 56px rgba(0, 0, 0, 0.08);
+    }
+
+    [data-theme="nordic"] {
+      --bg: #141518;
+      --bg-elev: #1b1d22;
+      --surface: #202329;
+      --surface-hover: #282c34;
+      --glass: rgba(27, 29, 34, 0.80);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --text: #edf0f5;
+      --text-secondary: #a3abb8;
+      --text-muted: #6f7785;
+      --accent: #edf0f5;
+      --accent-ink: #141518;
+      --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "JetBrainsMono Nerd Font", ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .theme-switching *, .theme-switching *::before, .theme-switching *::after {
+      transition: background-color 320ms var(--ease-apple), color 260ms var(--ease-apple), border-color 280ms var(--ease-apple), box-shadow 320ms var(--ease-apple) !important;
+    }
+
+    .ems-icon {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      background-color: currentColor;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      flex-shrink: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(22px);
+      -webkit-backdrop-filter: saturate(180%) blur(22px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 260ms var(--ease-apple), border-color 260ms var(--ease-apple);
+    }
+    .topbar.is-scrolled {
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+      border-bottom-color: var(--border-strong);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      display: block;
+    }
+    .brand-ver {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .theme-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .theme-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 220ms var(--ease-apple), color 220ms var(--ease-apple);
+    }
+    .theme-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      background: var(--surface);
+      transition: transform 220ms var(--ease-apple), background-color 220ms var(--ease-apple), border-color 220ms var(--ease-apple);
+    }
+    .btn:hover {
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover {
+      background: var(--accent);
+      opacity: 0.90;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 64px 24px 96px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      animation: fadeUp 620ms var(--ease-apple) both;
+    }
+    .d1 { animation-delay: 60ms; }
+    .d2 { animation-delay: 120ms; }
+    .d3 { animation-delay: 180ms; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 40px;
+      align-items: center;
+      padding-bottom: 64px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--text);
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(28px, 4.2vw, 46px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+    .lead {
+      margin: 0 0 28px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 60ch;
+    }
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-emblem {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      border-radius: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      transition: transform 360ms var(--ease-apple);
+    }
+    .hero-emblem:hover { transform: translateY(-3px); }
+    .hero-emblem img {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+      display: block;
+    }
+    .emblem-cap {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin: 48px 0 64px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: border-color 240ms var(--ease-apple), transform 240ms var(--ease-apple);
+    }
+    .metric-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .metric-val {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    section { margin-bottom: 72px; }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    .sec-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 220ms var(--ease-apple), color 220ms var(--ease-apple);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .shot-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .shot-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: opacity 280ms var(--ease-apple);
+    }
+
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .icon-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px 10px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 220ms var(--ease-apple), transform 220ms var(--ease-apple);
+    }
+    .icon-tile:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .icon-tile .ems-icon {
+      width: 24px;
+      height: 24px;
+    }
+    .icon-name {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feature-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      margin: 0;
+      padding: 20px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .feature-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .topbar-inner { padding: 10px 14px; }
+      main { padding: 36px 14px 64px; }
+      .theme-btn { padding: 4px 9px; font-size: 10.5px; }
+      .btn { padding: 7px 13px; font-size: 11.5px; }
+      .hero-emblem { padding: 24px; }
+      .hero-emblem img { width: 168px; height: 168px; }
+      .metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .metric-card { padding: 14px; }
+      .metric-val { font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">
-        <img src="assets/icons/ems-logo.png" alt="EMS Monogram">
+      <a class="brand" href="#">
+        <img src="assets/icons/ems-logo.png" alt="EMS 3D Monogram">
         <span>EMS</span>
-        <span class="brand-ver">v2.0.0</span>
+        <span class="brand-ver">v2.1.0</span>
       </a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#simulator">Simulator</a>
-        <a href="#previews">Previews</a>
-        <a href="#icons">Iconography</a>
-        <a href="#architecture">Architecture</a>
-        <a href="https://github.com/VoxDroid/Event-Management-System" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-      <div class="theme-bar" role="group" aria-label="Theme Switcher">
-        <img class="icon" src="assets/icons/theme.png" alt="" aria-hidden="true">
-        <button class="theme-btn active" type="button" data-theme-choice="graphite">Graphite</button>
-        <button class="theme-btn" type="button" data-theme-choice="paper">Paper</button>
-        <button class="theme-btn" type="button" data-theme-choice="nordic">Nordic</button>
+      <div class="nav-actions">
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="theme-btn active" data-theme-pick="graphite">Graphite</button>
+          <button type="button" class="theme-btn" data-theme-pick="paper">Paper</button>
+          <button type="button" class="theme-btn" data-theme-pick="nordic">Nordic</button>
+        </div>
+        <a class="btn" href="https://github.com/VoxDroid/Event-Management-System">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/VoxDroid/Event-Management-System/releases/tag/v2.1.0">Release v2.1.0</a>
       </div>
     </div>
   </header>
 
-  <main id="top" class="container">
-    <section class="hero">
+  <main>
+    <div class="hero reveal">
       <div>
-        <div class="kicker">PHP 8.2+ // PDO Multi-DB // Zero-Slop Monospace UI</div>
-        <h1>Event Management System v2.0.0</h1>
-        <p class="hero-lead">
-          A ground-up architectural and visual overhaul of the PHP Event Management System.
-          Preserves the native PHP + PDO stack (SQLite, MySQL, PostgreSQL) while replacing legacy
-          procedural scripts and third-party UI bloat with PSR-4 services, 100% PCOV line coverage,
-          self-hosted JetBrainsMono Nerd Font, and 19 custom headless-Blender 2D outline icons.
-        </p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/VoxDroid/Event-Management-System/releases/tag/v2.0.0" target="_blank" rel="noopener">
-            <img class="icon" src="assets/icons/database.png" alt="">
-            <span>Download v2.0.0</span>
-          </a>
-          <a class="btn" href="https://github.com/VoxDroid/Event-Management-System" target="_blank" rel="noopener">
-            <img class="icon" src="assets/icons/shield.png" alt="">
-            <span>Repository</span>
-          </a>
-          <a class="btn" href="#simulator">
-            <img class="icon" src="assets/icons/calendar.png" alt="">
-            <span>Conflict Simulator</span>
-          </a>
+        <div class="eyebrow"><span class="dot"></span>Native PHP 8.2+ &middot; PDO Multi-DB &middot; 100% PCOV Coverage</div>
+        <h1>Event &amp; Facility Operations, engineered with restraint.</h1>
+        <p class="lead">Zero-framework PHP event scheduling with server-side facility conflict detection, role-based access control, RFC 5545 iCal export, self-hosted JetBrainsMono Nerd Font, Apple HIG neutral surfaces, and studio-lit Blender iconography.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/VoxDroid/Event-Management-System/releases/tag/v2.1.0">Download v2.1.0</a>
+          <a class="btn" href="#previews">Explore Views</a>
+          <a class="btn" href="#quickstart">Quick Start</a>
         </div>
       </div>
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-val">100.0%</div>
-          <div class="metric-lbl">Line Coverage (871/871)</div>
+      <div class="hero-emblem reveal d1">
+        <img src="assets/icons/EMS_Icon.png" alt="EMS Studio 3D Blender Icon">
+        <div class="emblem-cap">Studio Cycles 3D satin-aluminum monogram<br>Brushed titanium outer outline ring</div>
+      </div>
+    </div>
+
+    <div class="metrics reveal d2">
+      <div class="metric-card">
+        <div class="metric-label">Line Coverage</div>
+        <div class="metric-val">100.00%</div>
+        <div class="metric-sub">871 / 871 lines (PCOV)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Test Assertions</div>
+        <div class="metric-val">696</div>
+        <div class="metric-sub">22 PHPUnit 11 suites</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Custom Icons</div>
+        <div class="metric-val">19</div>
+        <div class="metric-sub">Headless Blender Cycles</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">DB Drivers</div>
+        <div class="metric-val">3</div>
+        <div class="metric-sub">SQLite, MySQL, PostgreSQL</div>
+      </div>
+    </div>
+
+    <section id="previews" class="reveal d3">
+      <div class="sec-head">
+        <div>
+          <h2>Three Neutral Apple-Grade Themes</h2>
+          <p class="sec-sub">2x Retina captures from live PHP 8.2 renders across Graphite Obsidian, Paper Alabaster, and Nordic Titanium.</p>
         </div>
-        <div class="metric-box">
-          <div class="metric-val">55 / 55</div>
-          <div class="metric-lbl">Methods Covered</div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-shot="assets/preview/dashboard_graphite.png">Operations (Graphite)</button>
+          <button type="button" class="tab-btn" data-shot="assets/preview/calendar_paper.png">Calendar (Paper)</button>
+          <button type="button" class="tab-btn" data-shot="assets/preview/admin_nordic.png">Admin (Nordic)</button>
         </div>
-        <div class="metric-box">
-          <div class="metric-val">19 PNG</div>
-          <div class="metric-lbl">Blender Outline Icons</div>
+      </div>
+      <div class="shot-frame">
+        <img id="preview-img" src="assets/preview/dashboard_graphite.png" alt="EMS v2.1.0 Live Interface Preview">
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2>18 Precision Blender In-App Icons</h2>
+          <p class="sec-sub">Continuous-spline filleted geometry rendered reproducibly via scripts/blender/render_icons.py.</p>
         </div>
-        <div class="metric-box">
-          <div class="metric-val">3 Themes</div>
-          <div class="metric-lbl">WCAG-AA Palettes</div>
+      </div>
+      <div class="icon-grid" id="icon-grid"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2>Architecture &amp; Hardening</h2>
+          <p class="sec-sub">Zero runtime framework lock-in, strict CSP, and audited security across every endpoint.</p>
+        </div>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h3><span class="ems-icon" style="-webkit-mask-image:url('assets/icons/shield.png');mask-image:url('assets/icons/shield.png')"></span>Hardened Security</h3>
+          <p>CSRF verification on every POST route, strict Content-Security-Policy, PDO prepared statements, Argon2id/bcrypt hashing, and output escaping.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="ems-icon" style="-webkit-mask-image:url('assets/icons/calendar.png');mask-image:url('assets/icons/calendar.png')"></span>Conflict-Free Scheduling</h3>
+          <p>Real-time /api/conflict checks, server-side overlap enforcement on submission and approval, plus RFC 5545 .ics calendar export.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="ems-icon" style="-webkit-mask-image:url('assets/icons/database.png');mask-image:url('assets/icons/database.png')"></span>Portable Storage</h3>
+          <p>Zero-config SQLite out of the box with drop-in MySQL and PostgreSQL migrations plus portable JSON backup and restore.</p>
         </div>
       </div>
     </section>
 
-    <section id="simulator" class="section">
-      <div class="section-head">
-        <h2 class="section-title">
-          <img class="icon" src="assets/icons/clock.png" alt="">
-          <span>Interactive Facility Conflict Simulator</span>
-        </h2>
-        <span class="section-sub">Mirrors VoxDroid\EMS\EventService overlap guard</span>
-      </div>
-      <div class="sim-grid">
-        <form id="sim-form" class="panel">
-          <div class="field">
-            <label for="sim-title">Event Title</label>
-            <input id="sim-title" type="text" value="Release Readiness Check" required>
-          </div>
-          <div class="field">
-            <label for="sim-facility">Facility</label>
-            <select id="sim-facility">
-              <option>Main Auditorium</option>
-              <option>Engineering Hall B</option>
-              <option>Innovation Lab 204</option>
-              <option>Outdoor Courtyard</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="sim-date">Date</label>
-            <input id="sim-date" type="date" value="2026-12-20" required>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="sim-start">Start Time</label>
-              <input id="sim-start" type="time" value="10:00" required>
-            </div>
-            <div class="field">
-              <label for="sim-end">End Time</label>
-              <input id="sim-end" type="time" value="11:30" required>
-            </div>
-          </div>
-          <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">
-            <img class="icon" src="assets/icons/plus.png" alt="">
-            <span>Test Facility Booking</span>
-          </button>
-          <div id="sim-status" class="status-banner" role="status" aria-live="polite">
-            Try submitting 10:00-11:30 in Main Auditorium to trigger an overlap rejection, or switch facilities to queue a booking.
-          </div>
-        </form>
-
-        <div class="panel">
-          <div class="filter-bar" role="group" aria-label="Status Filter">
-            <button class="filter-btn active" type="button" data-filter="all">All</button>
-            <button class="filter-btn" type="button" data-filter="ongoing">Ongoing</button>
-            <button class="filter-btn" type="button" data-filter="approved">Approved</button>
-            <button class="filter-btn" type="button" data-filter="pending">Pending</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Event</th>
-                  <th>Facility</th>
-                  <th>Schedule Window</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="sim-tbody"></tbody>
-            </table>
-          </div>
+    <section id="quickstart">
+      <div class="sec-head">
+        <div>
+          <h2>Quick Start</h2>
+          <p class="sec-sub">Run locally with PHP 8.2+ and zero external database setup.</p>
         </div>
       </div>
-    </section>
-
-    <section id="previews" class="section">
-      <div class="section-head">
-        <h2 class="section-title">
-          <img class="icon" src="assets/icons/home.png" alt="">
-          <span>Live Application Previews (2x Retina)</span>
-        </h2>
-        <span class="section-sub">Captured directly from PHP 8.2 runtime</span>
-      </div>
-      <div class="preview-tabs">
-        <button class="filter-btn active" type="button" data-preview="graphite">Dashboard -- Graphite</button>
-        <button class="filter-btn" type="button" data-preview="paper">Calendar -- Paper</button>
-        <button class="filter-btn" type="button" data-preview="nordic">Admin -- Nordic</button>
-      </div>
-      <div class="preview-frame">
-        <img id="preview-img" src="assets/preview/dashboard_graphite.png" alt="EMS Dashboard in Graphite theme">
-        <div id="preview-caption" class="preview-caption">
-          Graphite (Default Dark) -- Operational Dashboard with live status filters, custom Blender outline iconography, and JetBrainsMono Nerd Font.
-        </div>
-      </div>
-    </section>
-
-    <section id="icons" class="section">
-      <div class="section-head">
-        <h2 class="section-title">
-          <img class="icon" src="assets/icons/building.png" alt="">
-          <span>Custom Headless-Blender Iconography</span>
-        </h2>
-        <span class="section-sub">Rendered via scripts/blender/render_icons.py (Blender 3.4.1)</span>
-      </div>
-      <div class="icon-grid">
-        <div class="icon-card brand-card"><img src="assets/icons/ems-logo.png" alt="ems-logo"><span class="icon-name">ems-logo</span></div>
-        <div class="icon-card"><img src="assets/icons/building.png" alt="building"><span class="icon-name">building</span></div>
-        <div class="icon-card"><img src="assets/icons/calendar.png" alt="calendar"><span class="icon-name">calendar</span></div>
-        <div class="icon-card"><img src="assets/icons/check.png" alt="check"><span class="icon-name">check</span></div>
-        <div class="icon-card"><img src="assets/icons/clock.png" alt="clock"><span class="icon-name">clock</span></div>
-        <div class="icon-card"><img src="assets/icons/close.png" alt="close"><span class="icon-name">close</span></div>
-        <div class="icon-card"><img src="assets/icons/comment.png" alt="comment"><span class="icon-name">comment</span></div>
-        <div class="icon-card"><img src="assets/icons/database.png" alt="database"><span class="icon-name">database</span></div>
-        <div class="icon-card"><img src="assets/icons/home.png" alt="home"><span class="icon-name">home</span></div>
-        <div class="icon-card"><img src="assets/icons/list.png" alt="list"><span class="icon-name">list</span></div>
-        <div class="icon-card"><img src="assets/icons/login.png" alt="login"><span class="icon-name">login</span></div>
-        <div class="icon-card"><img src="assets/icons/logout.png" alt="logout"><span class="icon-name">logout</span></div>
-        <div class="icon-card"><img src="assets/icons/plus.png" alt="plus"><span class="icon-name">plus</span></div>
-        <div class="icon-card"><img src="assets/icons/search.png" alt="search"><span class="icon-name">search</span></div>
-        <div class="icon-card"><img src="assets/icons/shield.png" alt="shield"><span class="icon-name">shield</span></div>
-        <div class="icon-card"><img src="assets/icons/theme.png" alt="theme"><span class="icon-name">theme</span></div>
-        <div class="icon-card"><img src="assets/icons/thumb-up.png" alt="thumb-up"><span class="icon-name">thumb-up</span></div>
-        <div class="icon-card"><img src="assets/icons/thumb-down.png" alt="thumb-down"><span class="icon-name">thumb-down</span></div>
-        <div class="icon-card"><img src="assets/icons/user.png" alt="user"><span class="icon-name">user</span></div>
-      </div>
-    </section>
-
-    <section id="architecture" class="section">
-      <div class="section-head">
-        <h2 class="section-title">
-          <img class="icon" src="assets/icons/list.png" alt="">
-          <span>PSR-4 Architecture &amp; Quick Start</span>
-        </h2>
-        <span class="section-sub">CI-enforced PHP 8.2 / 8.3 / 8.4 matrix</span>
-      </div>
-      <div class="panel" style="margin-bottom:16px;">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Module</th>
-                <th>Responsibility</th>
-                <th>Coverage</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>src/Config.php</td><td>Environment configuration &amp; DSN normalization</td><td>100.00%</td></tr>
-              <tr><td>src/Database.php</td><td>Portable PDO layer (SQLite / MySQL / PostgreSQL) + SQL dump</td><td>100.00%</td></tr>
-              <tr><td>src/Security.php</td><td>CSRF tokens, password hashing, XSS escaping, CSP headers</td><td>100.00%</td></tr>
-              <tr><td>src/AuthService.php</td><td>Registration, authentication, suspension checks, recovery</td><td>100.00%</td></tr>
-              <tr><td>src/EventService.php</td><td>Event lifecycle, facility conflict guard, status transitions</td><td>100.00%</td></tr>
-              <tr><td>src/CommentService.php</td><td>Comments, moderation, and upvote/downvote reactions</td><td>100.00%</td></tr>
-              <tr><td>src/AdminService.php</td><td>Approvals, user role/status controls, backup &amp; restore</td><td>100.00%</td></tr>
-              <tr><td>src/CalendarService.php</td><td>Monthly calendar matrix computation</td><td>100.00%</td></tr>
-              <tr><td>src/Router.php</td><td>Front controller routing &amp; template dispatch</td><td>100.00%</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <pre class="code-block">git clone https://github.com/VoxDroid/Event-Management-System.git
+      <pre>git clone https://github.com/VoxDroid/Event-Management-System.git
 cd Event-Management-System
 composer install
-php bin/ems migrate
-php -S 127.0.0.1:8080 -t public</pre>
+php bin/ems init
+php -S 127.0.0.1:8080 -t public public/index.php</pre>
     </section>
   </main>
 
-  <footer class="footer">
-    Event Management System v2.0.0 -- MIT License -- Maintained by <a href="https://github.com/VoxDroid" target="_blank" rel="noopener">VoxDroid</a>
+  <footer>
+    <div class="footer-inner">
+      <span>EMS v2.1.0 &middot; MIT License &middot; Maintained by VoxDroid</span>
+      <span>
+        <a href="https://github.com/VoxDroid/Event-Management-System">Repository</a> &middot;
+        <a href="https://github.com/VoxDroid/Event-Management-System/releases">Releases</a> &middot;
+        <a href="https://github.com/VoxDroid/Event-Management-System/blob/main/CHANGELOG.md">Changelog</a>
+      </span>
+    </div>
   </footer>
 
-  <script src="app.js"></script>
+  <script>
+    (function () {
+      const icons = [
+        "home", "calendar", "plus", "list", "shield", "search",
+        "user", "login", "logout", "check", "close", "clock",
+        "building", "comment", "thumb-up", "thumb-down", "database", "theme"
+      ];
+      const grid = document.getElementById("icon-grid");
+      icons.forEach((name) => {
+        const tile = document.createElement("div");
+        tile.className = "icon-tile";
+        tile.innerHTML = `<span class="ems-icon" style="-webkit-mask-image:url('assets/icons/${name}.png');mask-image:url('assets/icons/${name}.png')"></span><span class="icon-name">${name}</span>`;
+        grid.appendChild(tile);
+      });
+
+      let timer = null;
+      function setTheme(theme, animate) {
+        if (animate) {
+          document.documentElement.classList.add("theme-switching");
+          clearTimeout(timer);
+          timer = setTimeout(() => document.documentElement.classList.remove("theme-switching"), 340);
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+        document.querySelectorAll("[data-theme-pick]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-theme-pick") === theme);
+        });
+      }
+      document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => setTheme(btn.getAttribute("data-theme-pick"), true));
+      });
+
+      const previewImg = document.getElementById("preview-img");
+      document.querySelectorAll("[data-shot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-shot]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          previewImg.style.opacity = "0.25";
+          setTimeout(() => {
+            previewImg.src = btn.getAttribute("data-shot");
+            previewImg.style.opacity = "1";
+          }, 120);
+        });
+      });
+
+      const topbar = document.querySelector(".topbar");
+      const syncScroll = () => topbar.classList.toggle("is-scrolled", window.scrollY > 8);
+      syncScroll();
+      window.addEventListener("scroll", syncScroll, { passive: true });
+    })();
+  </script>
 </body>
 </html>
