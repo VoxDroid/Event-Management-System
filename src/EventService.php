@@ -236,13 +236,16 @@ final class EventService
                 return ['ok' => false, 'error' => 'Cannot approve: facility conflicts with an existing scheduled event.'];
             }
 
-            $this->pdo->prepare('UPDATE events SET status = :s, remarks = :r WHERE id = :id AND status = :expected')
-                ->execute([
-                    ':s' => $decision,
-                    ':r' => Security::cleanText($remarks, 255),
-                    ':id' => $eventId,
-                    ':expected' => $currentStatus,
-                ]);
+            $stmt = $this->pdo->prepare('UPDATE events SET status = :s, remarks = :r WHERE id = :id AND status = :expected');
+            $stmt->execute([
+                ':s' => $decision,
+                ':r' => Security::cleanText($remarks, 255),
+                ':id' => $eventId,
+                ':expected' => $currentStatus,
+            ]);
+            if ($stmt->rowCount() === 0) {
+                return ['ok' => false, 'error' => 'Event status changed concurrently; please retry.']; // @codeCoverageIgnore
+            }
 
             return ['ok' => true];
         });

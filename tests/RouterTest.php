@@ -353,5 +353,20 @@ final class RouterTest extends TestCase
         $resDenied = $this->router->dispatch('POST', '/admin', [], ['csrf_token' => $tok, 'action' => 'restore_backup', 'backup_json' => '{}'], $session, $this->now);
         $this->assertSame(302, $resDenied['status']);
         $this->assertSame('error', $session['flash']['type']);
+
+        unset($session['flash']);
+        $togDenied = $this->router->dispatch('POST', '/admin', [], ['csrf_token' => $tok, 'action' => 'toggle_user_active', 'user_id' => '2'], $session, $this->now);
+        $this->assertSame(302, $togDenied['status']);
+        $this->assertSame('error', $session['flash']['type']);
+
+        unset($session['flash']);
+        $updDenied = $this->router->dispatch('POST', '/admin', [], ['csrf_token' => $tok, 'action' => 'update_user', 'user_id' => '2', 'role' => 'admin', 'is_active' => '1'], $session, $this->now);
+        $this->assertSame(302, $updDenied['status']);
+        $this->assertSame('error', $session['flash']['type']);
+
+        // Bare /api returns JSON 404
+        $bareApi = $this->router->dispatch('GET', '/api', [], [], $session, $this->now);
+        $this->assertSame(404, $bareApi['status']);
+        $this->assertSame('application/json; charset=utf-8', $bareApi['headers']['Content-Type']);
     }
 }

@@ -151,7 +151,7 @@ final class AdminService
     {
         $payload = Database::transaction($this->pdo, function () use ($exportedAt): array {
             return [
-                'version' => '2.2.0',
+                'version' => '2.2.1',
                 'exported_at' => $exportedAt ?? gmdate('Y-m-d\TH:i:s\Z'),
                 'tables' => [
                     'users' => $this->pdo->query('SELECT id, username, email, password_hash, role, is_active, can_request_event, can_review_request, can_delete_user, created_at FROM users ORDER BY id ASC')->fetchAll(),
@@ -207,6 +207,7 @@ final class AdminService
             return ['ok' => false, 'error' => 'Backup must include at least one active administrator account.'];
         }
 
+        $normalizedEvents = [];
         foreach ($events as $e) {
             if (!is_array($e) || !isset($e['id'], $e['user_id'], $e['title'], $e['description'], $e['facility'], $e['status'], $e['event_start'], $e['event_end'], $e['created_at'])) {
                 return ['ok' => false, 'error' => 'Backup contains malformed event record.'];
@@ -219,6 +220,9 @@ final class AdminService
             if ($sDt === null || $eDt === null || $eDt <= $sDt) {
                 return ['ok' => false, 'error' => 'Backup contains invalid event timestamps.'];
             }
+            $e['event_start'] = $sDt->format('Y-m-d H:i:s');
+            $e['event_end'] = $eDt->format('Y-m-d H:i:s');
+            $normalizedEvents[] = $e;
         }
 
         foreach ($comments as $c) {
@@ -240,7 +244,7 @@ final class AdminService
         }
 
         try {
-            Database::transaction($this->pdo, function () use ($users, $events, $comments, $eventVotes, $commentVotes): void {
+            Database::transaction($this->pdo, function () use ($users, $normalizedEvents, $comments, $eventVotes, $commentVotes): void {
                 $this->pdo->exec('DELETE FROM comment_votes');
                 $this->pdo->exec('DELETE FROM event_votes');
                 $this->pdo->exec('DELETE FROM comments');
@@ -270,7 +274,7 @@ final class AdminService
                     INSERT INTO events (id, user_id, title, description, facility, duration_minutes, status, event_start, event_end, likes, dislikes, remarks, created_at)
                     VALUES (:id, :uid, :t, :d, :f, :dur, :st, :s, :e, :l, :dis, :rem, :c)
                 ');
-                foreach ($events as $e) {
+                foreach ($normalizedEvents as $e) {
                     $eStmt->execute([
                         ':id' => (int) $e['id'],
                         ':uid' => (int) $e['user_id'],
@@ -329,6 +333,14 @@ final class AdminService
                         ':cid' => (int) $cv['comment_id'],
                         ':v' => (string) $cv['vote_type'],
                     ]);
+                }
+
+                if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                    // @codeCoverageIgnoreStart
+                    foreach (Database::pgsqlSequenceResetStatements() as $seqSql) {
+                        $this->pdo->exec($seqSql);
+                    }
+                    // @codeCoverageIgnoreEnd
                 }
             });
         } catch (\Throwable) {

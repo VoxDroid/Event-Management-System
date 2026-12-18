@@ -34,7 +34,7 @@
         "test:coverage": "php -d pcov.enabled=1 -d pcov.directory=src vendor/bin/phpunit --colors=always --coverage-text --coverage-clover=coverage/clover.xml",
         "test:coverage-gate": [
             "@test:coverage",
-            "php -r '$xml = simplexml_load_file(\"coverage/clover.xml\"); if ($xml === false) { fwrite(STDERR, \"ERROR: missing coverage/clover.xml\\n\"); exit(1); } $m = $xml->project->metrics; $stmts = (int) $m[\"statements\"]; $covered = (int) $m[\"coveredstatements\"]; $pct = $stmts > 0 ? round(($covered / $stmts) * 100, 2) : 0.0; echo \"Line Coverage: {$covered}/{$stmts} ({$pct}%)\\n\"; if ($covered !== $stmts || $stmts === 0) { fwrite(STDERR, \"ERROR: 100% line coverage required!\\n\"); exit(1); }'"
+            "php -r '$xml = simplexml_load_file(\"coverage/clover.xml\"); if ($xml === false) { fwrite(STDERR, \"ERROR: missing coverage/clover.xml\\n\"); exit(1); } $m = $xml->project->metrics; $stmts = (int) $m[\"statements\"]; $covered = (int) $m[\"coveredstatements\"]; $methods = (int) $m[\"methods\"]; $covMethods = (int) $m[\"coveredmethods\"]; $pct = $stmts > 0 ? round(($covered / $stmts) * 100, 2) : 0.0; echo \"Coverage: {$covered}/{$stmts} lines ({$pct}%), {$covMethods}/{$methods} methods\\n\"; if ($covered !== $stmts || $stmts === 0 || $covMethods !== $methods || $methods === 0) { fwrite(STDERR, \"ERROR: 100% line and method coverage required!\\n\"); exit(1); }'"
         ],
         "lint": "php -l public/index.php && php -l bin/ems && find src tests templates config -name '*.php' -print0 | xargs -0 -n1 php -l"
     },

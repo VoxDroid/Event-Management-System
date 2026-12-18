@@ -42,7 +42,7 @@ use VoxDroid\EMS\Security;
                     <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                     <div class="field">
                         <label for="reg-u">Username</label>
-                        <input id="reg-u" name="username" class="input" required>
+                        <input id="reg-u" name="username" autocomplete="username" class="input" required>
                     </div>
                     <div class="field">
                         <label for="reg-e">Email</label>

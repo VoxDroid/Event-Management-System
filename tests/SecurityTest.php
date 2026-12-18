@@ -20,7 +20,8 @@ final class SecurityTest extends TestCase
     {
         $this->assertNotNull(Security::validatePasswordStrength('Abcdef1')); // 7 chars fails
         $this->assertNull(Security::validatePasswordStrength('Abcdef12')); // 8 chars passes
-        $this->assertNotNull(Security::validatePasswordStrength(str_repeat('a1', 36) . 'x')); // 74 chars > 72 fails
+        $this->assertNull(Security::validatePasswordStrength(str_repeat('a1', 36))); // 72 bytes passes
+        $this->assertNotNull(Security::validatePasswordStrength(str_repeat('a1', 36) . 'x')); // 73 bytes > 72 fails
         $this->assertNotNull(Security::validatePasswordStrength('onlyletters'));
         $this->assertNotNull(Security::validatePasswordStrength('12345678'));
         $this->assertNull(Security::validatePasswordStrength('StrongPass123'));

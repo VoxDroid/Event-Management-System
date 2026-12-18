@@ -61,29 +61,29 @@ final class AdminServiceTest extends TestCase
 
         // Invalid backup payloads rejected before mutation
         $this->assertFalse($admin->restoreBackupJson('not-json')['ok']);
-        $this->assertFalse($admin->restoreBackupJson(json_encode(['users' => [['id' => 1]], 'events' => [], 'comments' => []]))['ok']);
-        $this->assertFalse($admin->restoreBackupJson(json_encode([
+        $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => ['users' => [['id' => 1]], 'events' => [], 'comments' => []]]))['ok']);
+        $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => [
             'users' => [['id' => 1, 'username' => 'a', 'email' => 'a@b.c', 'password_hash' => 'x', 'role' => 'root', 'created_at' => '2026-01-01']],
             'events' => [],
             'comments' => [],
-        ]))['ok']);
-        $this->assertFalse($admin->restoreBackupJson(json_encode([
+        ]]))['ok']);
+        $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => [
             'users' => [['id' => 1, 'username' => 'a', 'email' => 'a@b.c', 'password_hash' => 'x', 'role' => 'user', 'is_active' => 1, 'created_at' => '2026-01-01']],
             'events' => [],
             'comments' => [],
-        ]))['ok']);
-        $this->assertFalse($admin->restoreBackupJson(json_encode([
+        ]]))['ok']);
+        $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => [
             'users' => [['id' => 1, 'username' => 'a', 'email' => 'a@b.c', 'password_hash' => 'x', 'role' => 'admin', 'is_active' => 1, 'created_at' => '2026-01-01']],
-            'events' => [['id' => 1, 'user_id' => 1, 'title' => 'x', 'description' => 'd', 'facility' => 'Fake', 'status' => 'active', 'event_start' => '2026-01-01', 'event_end' => '2026-01-02', 'created_at' => '2026-01-01']],
+            'events' => [['id' => 1, 'user_id' => 1, 'title' => 'x', 'description' => 'd', 'facility' => 'Fake', 'status' => 'active', 'event_start' => '2026-01-01 09:00:00', 'event_end' => '2026-01-01 10:00:00', 'created_at' => '2026-01-01']],
             'comments' => [],
-        ]))['ok']);
+        ]]))['ok']);
 
         // Rollback test on FK failure inside restore transaction
-        $badFk = json_encode([
+        $badFk = json_encode(['tables' => [
             'users' => [['id' => 1, 'username' => 'admin', 'email' => 'admin@ems.local', 'password_hash' => 'x', 'role' => 'admin', 'is_active' => 1, 'created_at' => '2026-01-01']],
             'events' => [['id' => 1, 'user_id' => 999, 'title' => 'x', 'description' => 'd', 'facility' => 'Main Auditorium', 'status' => 'active', 'event_start' => '2026-01-01 00:00:00', 'event_end' => '2026-01-01 01:00:00', 'created_at' => '2026-01-01']],
             'comments' => [],
-        ]);
+        ]]);
         $this->assertFalse($admin->restoreBackupJson($badFk)['ok']);
         $this->assertSame(2, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
 
@@ -133,8 +133,10 @@ final class AdminServiceTest extends TestCase
         $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => ['users' => [$baseUser], 'events' => [$baseEvent], 'comments' => [], 'event_votes' => [['id' => 1, 'user_id' => 1, 'event_id' => 1, 'vote_type' => 'invalid']]]]))['ok']);
         // Malformed comment_vote
         $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => ['users' => [$baseUser], 'events' => [$baseEvent], 'comments' => [], 'comment_votes' => [['id' => 1, 'user_id' => 1, 'comment_id' => 1, 'vote_type' => 'invalid']]]]))['ok']);
-        // FK violation rollback catch
+        // FK violation rollback catch preserves existing rows
+        $beforeUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
         $badFkEvent = $baseEvent; $badFkEvent['user_id'] = 9999;
         $this->assertFalse($admin->restoreBackupJson(json_encode(['tables' => ['users' => [$baseUser], 'events' => [$badFkEvent], 'comments' => []]]))['ok']);
+        $this->assertSame($beforeUsers, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
     }
 }

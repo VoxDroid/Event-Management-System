@@ -53,9 +53,7 @@ final class StressAndSecurityTest extends TestCase
             $this->assertSame(200, $page['status']);
             $this->assertStringNotContainsString('<script>alert("xss")</script>', $page['body']);
             $this->assertStringNotContainsString('<img src=x onerror=alert(1)>', $page['body']);
-            if ($path !== '/calendar') {
-                $this->assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $page['body']);
-            }
+            $this->assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $page['body']);
         }
     }
 
