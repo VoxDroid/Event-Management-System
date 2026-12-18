@@ -24,7 +24,8 @@ $nextYear = $calendar['month'] === 12 ? $calendar['year'] + 1 : $calendar['year'
     </div>
 </div>
 
-<div class="cal-grid" role="grid" aria-label="Monthly Event Calendar">
+<div class="cal-wrap" role="region" aria-label="Monthly Event Calendar">
+<div class="cal-grid">
     <?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $dow): ?>
         <div class="cal-dow"><?= $dow ?></div>
     <?php endforeach; ?>

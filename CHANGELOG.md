@@ -2,6 +2,18 @@
 
 All notable changes to **Event Management System (EMS)** are documented in this file.
 
+## [2.2.1] - 2026-12-18
+
+### Security & Admin RBAC Hardening
+- Gated `update_user` and `toggle_user_active` admin actions behind super-admin privileges (`can_delete_user === 1 && can_review_request === 1`), preventing restricted administrators from escalating privileges or modifying other admins.
+- Updated `templates/admin.php` to submit backup exports via CSRF-protected `POST /admin` (`action=export_backup`) and user activation toggles via `action=toggle_user_active`, preserving granular user permissions.
+- Normalized bare `/api` path handling to return JSON `404 Not Found`.
+
+### Multi-Database Portability & Accessibility
+- Added idempotent MySQL duplicate-index (`1061`) handling in `Database::applyIndexStatements()`, PostgreSQL `SERIAL` sequence resynchronization and canonical `Y-m-d H:i:s` timestamp normalization in `AdminService::restoreBackupJson()`, optimistic `rowCount()` concurrency verification in `EventService::reviewEvent()`, and synced `database/migrations/schema.sql`.
+- Improved WCAG 1.4.11 & screen-reader compliance: `--border-control` borders on inputs/buttons, `forced-colors`-safe `:focus` outlines, fixed calendar `cal-wrap` / unmatched `</div>` structure, added `aria-current="page"` on admin tabs, `aria-label` on search and vote buttons, `role="status"` on admin remarks, `autocomplete="username"` on registration, and pre-return `AbortController.abort()` in `app.js`.
+- Cleaned up `scripts/blender/render_icons.py` (docstring order, deduplicated PIL import, `zero_transparent_rgb()` on app icons, `try/finally` temp cleanup), upgraded `composer test:coverage-gate` to enforce both 100% line and method coverage, and strengthened mutation-resilience assertions across the test suite.
+
 ## [2.2.0] - 2026-12-18
 
 ### Security & Authentication Hardening

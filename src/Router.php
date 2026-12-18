@@ -47,7 +47,7 @@ final class Router
         if ($cleanPath === '/index.php') {
             $cleanPath = '/';
         }
-        $isApi = str_starts_with($cleanPath, '/api/');
+        $isApi = $cleanPath === '/api' || str_starts_with($cleanPath, '/api/');
 
         $this->events->syncStatuses($now);
 
@@ -371,22 +371,30 @@ final class Router
                             : ['type' => 'error', 'text' => (string) $res['error']];
                     }
                 } elseif ($action === 'toggle_user_active') {
-                    $res = $this->admin->toggleUserActive(self::intParam($post, 'user_id'), $actorId);
-                    $session['flash'] = $res['ok']
-                        ? ['type' => 'success', 'text' => 'User account status updated.']
-                        : ['type' => 'error', 'text' => (string) $res['error']];
+                    if (!$isSuperAdmin) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'Full administrator privileges are required to manage user accounts.'];
+                    } else {
+                        $res = $this->admin->toggleUserActive(self::intParam($post, 'user_id'), $actorId);
+                        $session['flash'] = $res['ok']
+                            ? ['type' => 'success', 'text' => 'User account status updated.']
+                            : ['type' => 'error', 'text' => (string) $res['error']];
+                    }
                 } elseif ($action === 'update_user') {
-                    $res = $this->admin->updateUser(
-                        self::intParam($post, 'user_id'),
-                        $actorId,
-                        self::strParam($post, 'role', 'user'),
-                        self::strParam($post, 'is_active') === '1',
-                        self::strParam($post, 'can_request_event') === '1',
-                        self::strParam($post, 'can_review_request') === '1'
-                    );
-                    $session['flash'] = $res['ok']
-                        ? ['type' => 'success', 'text' => 'User permissions saved.']
-                        : ['type' => 'error', 'text' => (string) $res['error']];
+                    if (!$isSuperAdmin) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'Full administrator privileges are required to manage user accounts.'];
+                    } else {
+                        $res = $this->admin->updateUser(
+                            self::intParam($post, 'user_id'),
+                            $actorId,
+                            self::strParam($post, 'role', 'user'),
+                            self::strParam($post, 'is_active') === '1',
+                            self::strParam($post, 'can_request_event') === '1',
+                            self::strParam($post, 'can_review_request') === '1'
+                        );
+                        $session['flash'] = $res['ok']
+                            ? ['type' => 'success', 'text' => 'User permissions saved.']
+                            : ['type' => 'error', 'text' => (string) $res['error']];
+                    }
                 } elseif ($action === 'delete_user') {
                     if ((int) $currentUser['can_delete_user'] !== 1) {
                         $session['flash'] = ['type' => 'error', 'text' => 'You lack permission to delete users.'];

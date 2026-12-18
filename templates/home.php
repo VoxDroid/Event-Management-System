@@ -55,7 +55,7 @@ use VoxDroid\EMS\Security;
 <div class="panel">
     <div class="panel-body">
         <form method="get" action="/" class="filter-bar">
-            <input type="search" name="q" class="input" placeholder="Search title, description, or facility..." value="<?= Security::escape($filterQuery) ?>">
+            <input type="search" name="q" class="input" aria-label="Search events" placeholder="Search title, description, or facility..." value="<?= Security::escape($filterQuery) ?>">
             <select name="status" class="select" aria-label="Filter by status">
                 <option value="">All Statuses</option>
                 <?php foreach (['ongoing' => 'Ongoing', 'active' => 'Approved', 'pending' => 'Pending', 'completed' => 'Completed', 'denied' => 'Denied'] as $k => $lbl): ?>

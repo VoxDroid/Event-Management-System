@@ -207,8 +207,26 @@ final class Database
             $pdo->exec($sql);
         }
 
-        foreach (self::indexStatements($driver) as $idxSql) {
-            $pdo->exec($idxSql);
+        self::applyIndexStatements($pdo, $driver, self::indexStatements($driver));
+    }
+
+    /**
+     * Execute index DDL statements idempotently across SQLite, PostgreSQL, and MySQL.
+     *
+     * @param list<string> $statements
+     */
+    public static function applyIndexStatements(PDO $pdo, string $driver, array $statements): void
+    {
+        foreach ($statements as $idxSql) {
+            try {
+                $pdo->exec($idxSql);
+            } catch (\PDOException $e) {
+                $mysqlErr = (int) ($e->errorInfo[1] ?? 0);
+                if ($driver === 'mysql' && ($mysqlErr === 1061 || str_contains($e->getMessage(), '1061'))) {
+                    continue;
+                }
+                throw $e;
+            }
         }
     }
 

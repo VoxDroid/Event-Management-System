@@ -25,7 +25,7 @@ use VoxDroid\EMS\Security;
                 <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                 <input type="hidden" name="action" value="vote_event">
                 <input type="hidden" name="vote_type" value="like">
-                <button type="submit" class="btn btn-sm">
+                <button type="submit" class="btn btn-sm" aria-label="Like event (<?= (int) $event['likes'] ?>)">
                     <span class="ems-icon ems-icon-sm ems-icon-thumb-up" aria-hidden="true"></span><?= (int) $event['likes'] ?>
                 </button>
             </form>
@@ -33,7 +33,7 @@ use VoxDroid\EMS\Security;
                 <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                 <input type="hidden" name="action" value="vote_event">
                 <input type="hidden" name="vote_type" value="dislike">
-                <button type="submit" class="btn btn-sm">
+                <button type="submit" class="btn btn-sm" aria-label="Dislike event (<?= (int) $event['dislikes'] ?>)">
                     <span class="ems-icon ems-icon-sm ems-icon-thumb-down" aria-hidden="true"></span><?= (int) $event['dislikes'] ?>
                 </button>
             </form>
@@ -47,7 +47,7 @@ use VoxDroid\EMS\Security;
             <span class="meta-item"><span class="ems-icon ems-icon-sm ems-icon-building" aria-hidden="true"></span>Duration: <?= (int) $event['duration_minutes'] ?> min</span>
         </div>
         <?php if ((string) $event['remarks'] !== ''): ?>
-            <div class="alert alert-info">
+            <div class="alert alert-info" role="status">
                 <span class="ems-icon ems-icon-shield" aria-hidden="true"></span>
                 <span>Admin Remarks: <?= Security::escape((string) $event['remarks']) ?></span>
             </div>
@@ -85,14 +85,14 @@ use VoxDroid\EMS\Security;
                     <input type="hidden" name="action" value="vote_comment">
                     <input type="hidden" name="comment_id" value="<?= (int) $c['id'] ?>">
                     <input type="hidden" name="vote_type" value="like">
-                    <button type="submit" class="btn btn-sm"><span class="ems-icon ems-icon-sm ems-icon-thumb-up" aria-hidden="true"></span><?= (int) $c['likes'] ?></button>
+                    <button type="submit" class="btn btn-sm" aria-label="Like comment (<?= (int) $c['likes'] ?>)"><span class="ems-icon ems-icon-sm ems-icon-thumb-up" aria-hidden="true"></span><?= (int) $c['likes'] ?></button>
                 </form>
                 <form method="post" action="/event?id=<?= (int) $event['id'] ?>" class="inline-form">
                     <input type="hidden" name="csrf_token" value="<?= Security::escape($csrfToken) ?>">
                     <input type="hidden" name="action" value="vote_comment">
                     <input type="hidden" name="comment_id" value="<?= (int) $c['id'] ?>">
                     <input type="hidden" name="vote_type" value="dislike">
-                    <button type="submit" class="btn btn-sm"><span class="ems-icon ems-icon-sm ems-icon-thumb-down" aria-hidden="true"></span><?= (int) $c['dislikes'] ?></button>
+                    <button type="submit" class="btn btn-sm" aria-label="Dislike comment (<?= (int) $c['dislikes'] ?>)"><span class="ems-icon ems-icon-sm ems-icon-thumb-down" aria-hidden="true"></span><?= (int) $c['dislikes'] ?></button>
                 </form>
                 <?php if ($user !== null && ((int) $user['id'] === (int) $c['user_id'] || ($user['role'] ?? '') === 'admin')): ?>
                     <form method="post" action="/event?id=<?= (int) $event['id'] ?>" class="inline-form">

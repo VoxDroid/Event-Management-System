@@ -65,9 +65,12 @@ final class DatabaseTest extends TestCase
         $this->assertCount(5, $pgsqlSeq);
         $this->assertStringContainsString('pg_get_serial_sequence', $pgsqlSeq[0]);
 
+        // Verify transaction rolls back actual DB writes on exception
+        $beforeCount = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
         $threw = false;
         try {
-            Database::transaction($pdo, static function (): void {
+            Database::transaction($pdo, static function () use ($pdo): void {
+                $pdo->exec("INSERT INTO users (username, email, password_hash, role, created_at) VALUES ('rb_user', 'rb@ems.local', 'h', 'user', '2026-12-18 09:00:00')");
                 throw new \RuntimeException('simulated failure');
             });
         } catch (\RuntimeException) {
@@ -75,5 +78,25 @@ final class DatabaseTest extends TestCase
         }
         $this->assertTrue($threw);
         $this->assertFalse($pdo->inTransaction());
+        $this->assertSame($beforeCount, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+
+        // Verify idempotent MySQL duplicate-index (1061) handling and rethrow on other SQL errors
+        $dupPdo = new class('sqlite::memory:') extends \PDO {
+            public function exec(string $statement): int|false
+            {
+                $e = new \PDOException('SQLSTATE[42000]: Syntax error or access violation: 1061 Duplicate key name');
+                $e->errorInfo = ['42000', 1061, 'Duplicate key name'];
+                throw $e;
+            }
+        };
+        Database::applyIndexStatements($dupPdo, 'mysql', ['CREATE INDEX idx_dup ON events (status)']);
+
+        $otherFailed = false;
+        try {
+            Database::applyIndexStatements($dupPdo, 'sqlite', ['CREATE INDEX idx_dup ON events (status)']);
+        } catch (\PDOException) {
+            $otherFailed = true;
+        }
+        $this->assertTrue($otherFailed);
     }
 }

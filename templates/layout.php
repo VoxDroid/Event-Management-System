@@ -94,7 +94,7 @@ $currentPath = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?
 
 <footer class="footer">
     <div class="footer-inner">
-        <span>EMS v2.2.0 — Event &amp; Facility Management System (MIT License)</span>
+        <span>EMS v2.2.1 — Event &amp; Facility Management System (MIT License)</span>
         <span>PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Self-Hosted JetBrainsMono Nerd Font</span>
     </div>
 </footer>

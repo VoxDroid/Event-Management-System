@@ -339,7 +339,7 @@ a:hover {
     width: 100%;
     background: var(--bg-surface-2);
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-sm);
     padding: 9px 12px;
     font-family: var(--font-mono);
@@ -354,9 +354,9 @@ a:hover {
 .input:focus,
 .select:focus,
 .textarea:focus {
-    outline: none;
-    border-color: var(--border-strong);
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-color: var(--accent);
 }
 .textarea {
     min-height: 96px;
@@ -379,7 +379,7 @@ a:hover {
     font-size: 12px;
     font-weight: 600;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-control);
     background: var(--bg-surface-2);
     color: var(--text);
     cursor: pointer;

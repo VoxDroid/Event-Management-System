@@ -64,12 +64,12 @@
             let controller = null;
 
             async function checkConflict() {
+                if (controller) controller.abort();
                 if (!facEl.value || !startEl.value || !endEl.value) {
                     conflictOut.textContent = "Select a facility and time window to check availability.";
                     conflictOut.className = "alert alert-info";
                     return;
                 }
-                if (controller) controller.abort();
                 controller = new AbortController();
                 try {
                     const qs = new URLSearchParams({

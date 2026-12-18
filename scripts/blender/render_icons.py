@@ -1,7 +1,5 @@
-from __future__ import annotations
-from PIL import Image
 """
-Headless Blender 3.4.1 Precision Iconography Pipeline for Event Management System (EMS v2.1)
+Headless Blender 3.4.1 Precision Iconography Pipeline for Event Management System (EMS v2.2.1)
 Generates:
   1. assets/icon/EMS_Icon.png (512x512) & public/assets/icons/ems-logo.png (256x256)
      - 3D-machined anodized obsidian & brushed titanium hexagonal monogram with smooth outer outline,
@@ -9,6 +7,8 @@ Generates:
   2. 18 precision-modeled, SF-Symbols-grade 2D smooth-outline in-app icons in public/assets/icons/*.png
      - Built from continuous filleted Bezier/Poly splines (zero lumpy corner joints) and supersampled via Lanczos.
 """
+from __future__ import annotations
+
 import math
 import os
 import shutil
@@ -24,7 +24,6 @@ ORIG_ICON_PATH = os.path.join(REPO_ROOT, "scripts", "blender", "sources", "origi
 TMP_DIR = tempfile.mkdtemp(prefix="ems_blender_v22_")
 os.makedirs(os.path.dirname(OUT_APP_ICON), exist_ok=True)
 os.makedirs(OUT_UI_DIR, exist_ok=True)
-os.makedirs(TMP_DIR, exist_ok=True)
 
 
 
@@ -313,10 +312,9 @@ def render_app_icon():
     bpy.context.scene.render.filepath = raw_path
     bpy.ops.render.render(write_still=True)
 
-    from PIL import Image
     im = Image.open(raw_path).convert("RGBA")
-    im.resize((512, 512), Image.Resampling.LANCZOS).save(OUT_APP_ICON, optimize=True)
-    im.resize((256, 256), Image.Resampling.LANCZOS).save(os.path.join(OUT_UI_DIR, "ems-logo.png"), optimize=True)
+    zero_transparent_rgb(im.resize((512, 512), Image.Resampling.LANCZOS)).save(OUT_APP_ICON, optimize=True)
+    zero_transparent_rgb(im.resize((256, 256), Image.Resampling.LANCZOS)).save(os.path.join(OUT_UI_DIR, "ems-logo.png"), optimize=True)
     print(f"Rendered Apple-grade 3D Blender app icon -> {OUT_APP_ICON}")
 
 
@@ -603,5 +601,8 @@ def render_all_ui_icons():
 
 
 if __name__ == "__main__":
-    render_app_icon()
-    render_all_ui_icons()
+    try:
+        render_app_icon()
+        render_all_ui_icons()
+    finally:
+        shutil.rmtree(TMP_DIR, ignore_errors=True)

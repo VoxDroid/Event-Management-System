@@ -15,7 +15,7 @@
 
 ## Overview
 
-**EMS v2.2.0** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while delivering end-to-end security hardening, RFC 5545 iCalendar compliance, WCAG AA / 1.4.11 accessibility, and 100% PCOV test coverage:
+**EMS v2.2.1** keeps its lightweight, zero-framework **PHP 8.2+ / PDO (SQLite, MySQL, PostgreSQL) / Apache & Nginx** stack while delivering end-to-end security hardening, RFC 5545 iCalendar compliance, WCAG AA / 1.4.11 accessibility, and 100% PCOV test coverage:
 
 - **Apple HIG Neutral UI & Accessibility:** Self-hosted **JetBrainsMono Nerd Font**, frosted translucent glass navigation, three WCAG AA monochrome themes (`Graphite` Obsidian, `Paper` Alabaster, `Nordic` Titanium), global `:focus-visible` outlines, `forced-colors` support, `prefers-reduced-motion` compliance, skip-to-content navigation, zero emojis, and zero Bootstrap/jQuery bloat.
 - **Studio-Lit 3D & Precision Blender Iconography:** 3D satin-aluminum hexagonal emblem with brushed titanium outline ring plus 18 optically centered, continuous-spline SF-Symbols-grade in-app icons rendered reproducibly via `scripts/blender/render_icons.py` using the in-repo reference asset.
