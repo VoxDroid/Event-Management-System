@@ -1,5 +1,5 @@
 """
-Headless Blender 3.4.1 Precision Iconography Pipeline for Event Management System (EMS v2.2.1)
+Headless Blender 3.4.1 Precision Iconography Pipeline for Event Management System (EMS v2.2.x)
 Generates:
   1. assets/icon/EMS_Icon.png (512x512) & public/assets/icons/ems-logo.png (256x256)
      - 3D-machined anodized obsidian & brushed titanium hexagonal monogram with smooth outer outline,
