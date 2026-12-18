@@ -507,3 +507,5 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+.ico-row { display: inline-flex; align-items: center; gap: 8px; }
