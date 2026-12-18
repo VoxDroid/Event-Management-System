@@ -1,0 +1,11 @@
+/vendor/
+/.env
+/storage/*.sqlite
+/storage/*.sqlite-journal
+/storage/*.sqlite-wal
+/storage/*.sqlite-shm
+/storage/backups/*.json
+/coverage/
+/.phpunit.cache/
+.DS_Store
+Thumbs.db

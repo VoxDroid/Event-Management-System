@@ -1,0 +1,40 @@
+{
+    "name": "voxdroid/event-management-system",
+    "description": "Open-source PHP Event and Facility Management System with interactive calendar, conflict-free scheduling, RBAC, and zero-bloat architecture.",
+    "type": "project",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "VoxDroid",
+            "homepage": "https://github.com/VoxDroid"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ext-pdo": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "VoxDroid\\EMS\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VoxDroid\\EMS\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --colors=always",
+        "test:coverage": "php -d pcov.enabled=1 -d pcov.directory=src vendor/bin/phpunit --colors=always --coverage-text --coverage-clover=coverage/clover.xml",
+        "lint": "php -l public/index.php && find src tests templates -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}
