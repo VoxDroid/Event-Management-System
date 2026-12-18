@@ -9,7 +9,7 @@
 | 2.0.x | No (upgrade to 2.2.x) |
 | 1.0.x | No (upgrade to 2.2.x) |
 
-## Security Controls in v2.2.0
+## Security Controls in v2.2.x
 
 - Parameterized PDO prepared statements across all queries (`ATTR_EMULATE_PREPARES => false`) with `ESCAPE '!'` LIKE wildcard escaping.
 - Per-session CSRF token validation (`hash_equals`) on every state-changing POST route, with token rotation and session ID regeneration on authentication transitions.
