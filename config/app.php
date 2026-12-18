@@ -14,10 +14,4 @@ foreach (['APP_NAME', 'APP_ENV', 'APP_URL', 'APP_TIMEZONE', 'APP_SESSION_NAME', 
     }
 }
 
-$config = Config::fromArray($merged);
-if ($config->dbDriver === 'sqlite' && $config->dbSqlitePath !== ':memory:' && !str_starts_with($config->dbSqlitePath, '/')) {
-    $merged['DB_SQLITE_PATH'] = dirname(__DIR__) . '/' . $config->dbSqlitePath;
-    $config = Config::fromArray($merged);
-}
-
-return $config;
+return Config::fromArray($merged, dirname(__DIR__));

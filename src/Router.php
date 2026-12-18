@@ -30,15 +30,24 @@ final class Router
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
      * @param array<string, mixed> $session
-     * @return array{status: int, headers: array<string, string>, body: string}
+     * @return array{status: int, headers: array<string, string>, body: string, regenerate_session?: bool, destroy_session?: bool}
      */
     public function dispatch(string $method, string $path, array $query, array $post, array &$session, string $now): array
     {
         $method = strtoupper($method);
-        $cleanPath = '/' . trim((string) parse_url($path, PHP_URL_PATH), '/');
+        $parsedPath = str_contains($path, "\0") ? false : parse_url($path, PHP_URL_PATH);
+        if (!is_string($parsedPath)) {
+            if (str_starts_with(ltrim($path, '/'), 'api/')) {
+                return $this->json(400, ['error' => 'Malformed request path.']);
+            }
+            return $this->html(400, 'error', ['code' => 400, 'heading' => 'Bad Request', 'message' => 'Malformed request path.'], null, $session);
+        }
+
+        $cleanPath = '/' . trim($parsedPath, '/');
         if ($cleanPath === '/index.php') {
             $cleanPath = '/';
         }
+        $isApi = str_starts_with($cleanPath, '/api/');
 
         $this->events->syncStatuses($now);
 
@@ -48,42 +57,59 @@ final class Router
             if ($currentUser === null) {
                 $session = [];
             } elseif ((int) $currentUser['is_active'] !== 1 && $cleanPath !== '/logout') {
+                $session = [];
+                if ($isApi) {
+                    return $this->json(403, ['error' => 'Account suspended.'], destroySession: true);
+                }
                 return $this->html(403, 'error', [
                     'code' => 403,
                     'heading' => 'Account Suspended',
                     'message' => 'Your account is currently suspended. Contact a system administrator to restore access.',
-                ], $currentUser, $session);
+                ], null, $session, destroySession: true);
             }
         }
 
-        if ($method === 'POST' && !Security::verifyCsrf($session, isset($post['csrf_token']) ? (string) $post['csrf_token'] : null)) {
-            return $this->html(403, 'error', [
-                'code' => 403,
-                'heading' => 'Invalid Security Token',
-                'message' => 'Your session security token expired or did not match. Reload the page and try again.',
-            ], $currentUser, $session);
-        }
-
-        // JSON API endpoints
+        // JSON API endpoints (check method before CSRF so POST/PUT/DELETE get 405 Method Not Allowed)
         if ($cleanPath === '/api/health') {
-            return $this->json(200, ['status' => 'ok', 'app' => $this->appName, 'stats' => $this->admin->dashboardStats()]);
+            if (!in_array($method, ['GET', 'HEAD'], true)) {
+                return $this->methodNotAllowed('GET, HEAD', true);
+            }
+            return $this->json(200, ['status' => 'ok', 'app' => $this->appName]);
         }
 
         if ($cleanPath === '/api/conflict') {
-            $facility = (string) ($query['facility'] ?? '');
-            $start = (string) ($query['start'] ?? '');
-            $end = (string) ($query['end'] ?? '');
-            $startTs = strtotime($start);
-            $endTs = strtotime($end);
-            if ($facility === '' || $startTs === false || $endTs === false || $endTs <= $startTs) {
+            if (!in_array($method, ['GET', 'HEAD'], true)) {
+                return $this->methodNotAllowed('GET, HEAD', true);
+            }
+            $facility = self::strParam($query, 'facility');
+            $start = self::strParam($query, 'start');
+            $end = self::strParam($query, 'end');
+            $startDt = EventService::parseTimestamp($start);
+            $endDt = EventService::parseTimestamp($end);
+            if (!in_array($facility, Database::FACILITIES, true) || $startDt === null || $endDt === null || $endDt <= $startDt) {
                 return $this->json(400, ['conflict' => false, 'error' => 'Provide valid facility, start, and end timestamps.']);
             }
             $conflict = $this->events->hasFacilityConflict(
                 $facility,
-                date('Y-m-d H:i:s', $startTs),
-                date('Y-m-d H:i:s', $endTs)
+                $startDt->format('Y-m-d H:i:s'),
+                $endDt->format('Y-m-d H:i:s')
             );
             return $this->json(200, ['conflict' => $conflict]);
+        }
+
+        if ($isApi) {
+            return $this->json(404, ['error' => 'Not Found']);
+        }
+
+        if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+            $csrfVal = isset($post['csrf_token']) && is_string($post['csrf_token']) ? $post['csrf_token'] : null;
+            if (!Security::verifyCsrf($session, $csrfVal)) {
+                return $this->html(403, 'error', [
+                    'code' => 403,
+                    'heading' => 'Invalid Security Token',
+                    'message' => 'Your session security token expired or did not match. Reload the page and try again.',
+                ], $currentUser, $session);
+            }
         }
 
         if ($cleanPath === '/calendar.ics') {
@@ -93,23 +119,28 @@ final class Router
                     'Content-Type' => 'text/calendar; charset=utf-8',
                     'Content-Disposition' => 'attachment; filename="ems-schedule.ics"',
                 ]),
-                'body' => $this->calendar->exportIcs(),
+                'body' => $this->calendar->exportIcs($now),
             ];
         }
 
         // Authentication routes
-        if ($cleanPath === '/logout' && $method === 'POST') {
+        if ($cleanPath === '/logout') {
+            if ($method !== 'POST') {
+                return $this->methodNotAllowed('POST', false);
+            }
             $session = [];
-            return $this->redirect('/');
+            return $this->redirect('/', destroySession: true);
         }
 
         if ($cleanPath === '/login') {
             if ($method === 'POST') {
-                $res = $this->auth->login((string) ($post['identifier'] ?? ''), (string) ($post['password'] ?? ''));
+                $res = $this->auth->login(self::strParam($post, 'identifier'), self::strParam($post, 'password'));
                 if ($res['ok']) {
                     $session['user_id'] = (int) $res['user']['id'];
+                    unset($session['csrf_token']);
+                    Security::csrfToken($session);
                     $session['flash'] = ['type' => 'success', 'text' => 'Signed in as ' . (string) $res['user']['username'] . '.'];
-                    return $this->redirect('/');
+                    return $this->redirect('/', regenerateSession: true);
                 }
                 return $this->html(401, 'auth', ['mode' => 'login', 'error' => $res['error']], null, $session);
             }
@@ -119,15 +150,17 @@ final class Router
         if ($cleanPath === '/register') {
             if ($method === 'POST') {
                 $res = $this->auth->register(
-                    (string) ($post['username'] ?? ''),
-                    (string) ($post['email'] ?? ''),
-                    (string) ($post['password'] ?? ''),
+                    self::strParam($post, 'username'),
+                    self::strParam($post, 'email'),
+                    self::strParam($post, 'password'),
                     $now
                 );
                 if ($res['ok']) {
                     $session['user_id'] = (int) $res['user_id'];
+                    unset($session['csrf_token']);
+                    Security::csrfToken($session);
                     $session['flash'] = ['type' => 'success', 'text' => 'Account created and signed in.'];
-                    return $this->redirect('/');
+                    return $this->redirect('/', regenerateSession: true);
                 }
                 return $this->html(422, 'auth', ['mode' => 'register', 'error' => $res['error']], null, $session);
             }
@@ -136,28 +169,30 @@ final class Router
 
         if ($cleanPath === '/recover') {
             if ($method === 'POST') {
-                if (isset($post['reset_token']) && (string) $post['reset_token'] !== '') {
-                    $res = $this->auth->resetPassword((string) $post['reset_token'], (string) ($post['new_password'] ?? ''), $now);
+                $resetToken = self::strParam($post, 'reset_token');
+                if ($resetToken !== '') {
+                    $res = $this->auth->resetPassword($resetToken, self::strParam($post, 'new_password'), $now);
                     if ($res['ok']) {
                         $session['flash'] = ['type' => 'success', 'text' => 'Password updated. You can now sign in.'];
-                        return $this->redirect('/login');
+                        return $this->redirect('/login', regenerateSession: true);
                     }
                     return $this->html(422, 'auth', ['mode' => 'recover', 'error' => $res['error']], $currentUser, $session);
                 }
-                $res = $this->auth->createResetToken((string) ($post['email'] ?? ''), $now);
-                if ($res['ok']) {
-                    return $this->html(200, 'auth', ['mode' => 'recover', 'notice' => 'Recovery token issued: ' . (string) $res['token']], $currentUser, $session);
-                }
-                return $this->html(404, 'auth', ['mode' => 'recover', 'error' => $res['error']], $currentUser, $session);
+                // Issue token out-of-band; never disclose token or account existence in HTTP response
+                $this->auth->createResetToken(self::strParam($post, 'email'), $now);
+                return $this->html(200, 'auth', [
+                    'mode' => 'recover',
+                    'notice' => 'If an active account matches that email, recovery instructions have been issued.',
+                ], $currentUser, $session);
             }
             return $this->html(200, 'auth', ['mode' => 'recover'], $currentUser, $session);
         }
 
         // Main dashboard / event feed
         if ($cleanPath === '/') {
-            $status = isset($query['status']) ? (string) $query['status'] : '';
-            $q = isset($query['q']) ? (string) $query['q'] : '';
-            $facility = isset($query['facility']) ? (string) $query['facility'] : '';
+            $status = self::strParam($query, 'status');
+            $q = self::strParam($query, 'q');
+            $facility = self::strParam($query, 'facility');
             return $this->html(200, 'home', [
                 'events' => $this->events->listEvents($status !== '' ? $status : null, $q !== '' ? $q : null, $facility !== '' ? $facility : null),
                 'stats' => $this->admin->dashboardStats(),
@@ -169,8 +204,9 @@ final class Router
         }
 
         if ($cleanPath === '/calendar') {
-            $year = isset($query['year']) ? (int) $query['year'] : (int) date('Y', strtotime($now));
-            $month = isset($query['month']) ? (int) $query['month'] : (int) date('n', strtotime($now));
+            $nowDt = new \DateTimeImmutable($now);
+            $year = self::intParam($query, 'year', (int) $nowDt->format('Y'));
+            $month = self::intParam($query, 'month', (int) $nowDt->format('n'));
             return $this->html(200, 'calendar', [
                 'calendar' => $this->calendar->buildMonth($year, $month),
                 'facilities' => Database::FACILITIES,
@@ -178,7 +214,9 @@ final class Router
         }
 
         if ($cleanPath === '/event') {
-            $eventId = isset($query['id']) ? (int) $query['id'] : (int) ($post['event_id'] ?? 0);
+            $eventId = $method === 'POST'
+                ? self::intParam($post, 'event_id', self::intParam($query, 'id'))
+                : self::intParam($query, 'id');
             $event = $this->events->findById($eventId);
             if ($event === null) {
                 return $this->html(404, 'error', ['code' => 404, 'heading' => 'Event Not Found', 'message' => 'The requested event does not exist.'], $currentUser, $session);
@@ -188,27 +226,27 @@ final class Router
                 if ($currentUser === null) {
                     return $this->redirect('/login');
                 }
-                $action = (string) ($post['action'] ?? '');
+                $action = self::strParam($post, 'action');
                 $uid = (int) $currentUser['id'];
                 if ($action === 'vote_event') {
-                    $this->events->vote($eventId, $uid, (string) ($post['vote_type'] ?? ''));
+                    $this->events->vote($eventId, $uid, self::strParam($post, 'vote_type'));
                 } elseif ($action === 'add_comment') {
-                    $res = $this->comments->add($eventId, $uid, (string) ($post['body'] ?? ''), $now);
+                    $res = $this->comments->add($eventId, $uid, self::strParam($post, 'body'), $now);
                     $session['flash'] = $res['ok']
                         ? ['type' => 'success', 'text' => 'Comment posted.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'edit_comment') {
-                    $res = $this->comments->edit((int) ($post['comment_id'] ?? 0), $uid, (string) ($post['body'] ?? ''), $now);
+                    $res = $this->comments->edit(self::intParam($post, 'comment_id'), $uid, self::strParam($post, 'body'), $now);
                     $session['flash'] = $res['ok']
                         ? ['type' => 'success', 'text' => 'Comment updated.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'delete_comment') {
-                    $res = $this->comments->delete((int) ($post['comment_id'] ?? 0), $uid, (string) $currentUser['role'] === 'admin');
+                    $res = $this->comments->delete(self::intParam($post, 'comment_id'), $uid, (string) $currentUser['role'] === 'admin');
                     $session['flash'] = $res['ok']
                         ? ['type' => 'success', 'text' => 'Comment deleted.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'vote_comment') {
-                    $this->comments->vote((int) ($post['comment_id'] ?? 0), $uid, (string) ($post['vote_type'] ?? ''));
+                    $this->comments->vote(self::intParam($post, 'comment_id'), $uid, self::strParam($post, 'vote_type'));
                 }
                 return $this->redirect('/event?id=' . $eventId);
             }
@@ -228,13 +266,20 @@ final class Router
                 return $this->html(403, 'error', ['code' => 403, 'heading' => 'Permission Required', 'message' => 'Your account does not have permission to submit event requests.'], $currentUser, $session);
             }
             if ($method === 'POST') {
+                $old = [
+                    'title' => self::strParam($post, 'title'),
+                    'description' => self::strParam($post, 'description'),
+                    'facility' => self::strParam($post, 'facility'),
+                    'event_start' => self::strParam($post, 'event_start'),
+                    'event_end' => self::strParam($post, 'event_end'),
+                ];
                 $res = $this->events->createRequest(
                     (int) $currentUser['id'],
-                    (string) ($post['title'] ?? ''),
-                    (string) ($post['description'] ?? ''),
-                    (string) ($post['facility'] ?? ''),
-                    (string) ($post['event_start'] ?? ''),
-                    (string) ($post['event_end'] ?? ''),
+                    $old['title'],
+                    $old['description'],
+                    $old['facility'],
+                    $old['event_start'],
+                    $old['event_end'],
                     $now
                 );
                 if ($res['ok']) {
@@ -244,7 +289,7 @@ final class Router
                 return $this->html(422, 'request_event', [
                     'facilities' => Database::FACILITIES,
                     'error' => $res['error'],
-                    'old' => $post,
+                    'old' => $old,
                 ], $currentUser, $session);
             }
             return $this->html(200, 'request_event', ['facilities' => Database::FACILITIES, 'old' => []], $currentUser, $session);
@@ -254,8 +299,8 @@ final class Router
             if ($currentUser === null) {
                 return $this->redirect('/login');
             }
-            if ($method === 'POST' && (string) ($post['action'] ?? '') === 'withdraw') {
-                $res = $this->events->withdrawRequest((int) ($post['event_id'] ?? 0), (int) $currentUser['id']);
+            if ($method === 'POST' && self::strParam($post, 'action') === 'withdraw') {
+                $res = $this->events->withdrawRequest(self::intParam($post, 'event_id'), (int) $currentUser['id']);
                 $session['flash'] = $res['ok']
                     ? ['type' => 'success', 'text' => 'Pending request withdrawn.']
                     : ['type' => 'error', 'text' => (string) $res['error']];
@@ -271,14 +316,16 @@ final class Router
                 return $this->redirect('/login');
             }
             if ($method === 'POST') {
+                $newPassword = self::strParam($post, 'new_password');
                 $res = $this->auth->updateProfile(
                     (int) $currentUser['id'],
-                    (string) ($post['email'] ?? ''),
-                    isset($post['new_password']) ? (string) $post['new_password'] : null
+                    self::strParam($post, 'email'),
+                    self::strParam($post, 'current_password'),
+                    $newPassword !== '' ? $newPassword : null
                 );
                 if ($res['ok']) {
                     $session['flash'] = ['type' => 'success', 'text' => 'Profile updated.'];
-                    return $this->redirect('/profile');
+                    return $this->redirect('/profile', regenerateSession: $newPassword !== '');
                 }
                 return $this->html(422, 'profile', ['error' => $res['error']], $currentUser, $session);
             }
@@ -292,60 +339,82 @@ final class Router
             }
 
             if ($method === 'POST') {
-                $action = (string) ($post['action'] ?? '');
+                $action = self::strParam($post, 'action');
                 $actorId = (int) $currentUser['id'];
+                $isSuperAdmin = (int) $currentUser['can_delete_user'] === 1 && (int) $currentUser['can_review_request'] === 1;
+
+                if ($action === 'export_backup') {
+                    if (!$isSuperAdmin) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'Full administrator privileges are required to export backups.'];
+                        return $this->redirect('/admin');
+                    }
+                    return [
+                        'status' => 200,
+                        'headers' => array_merge(Security::headers(), [
+                            'Content-Type' => 'application/json; charset=utf-8',
+                            'Content-Disposition' => 'attachment; filename="ems-backup.json"',
+                        ]),
+                        'body' => $this->admin->exportBackupJson($now),
+                    ];
+                }
                 if ($action === 'review_event') {
-                    $res = $this->events->reviewEvent(
-                        (int) ($post['event_id'] ?? 0),
-                        (string) ($post['decision'] ?? ''),
-                        (string) ($post['remarks'] ?? '')
-                    );
+                    if ((int) $currentUser['can_review_request'] !== 1) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'You lack permission to review event requests.'];
+                    } else {
+                        $res = $this->events->reviewEvent(
+                            self::intParam($post, 'event_id'),
+                            self::strParam($post, 'decision'),
+                            self::strParam($post, 'remarks')
+                        );
+                        $session['flash'] = $res['ok']
+                            ? ['type' => 'success', 'text' => 'Event status updated.']
+                            : ['type' => 'error', 'text' => (string) $res['error']];
+                    }
+                } elseif ($action === 'toggle_user_active') {
+                    $res = $this->admin->toggleUserActive(self::intParam($post, 'user_id'), $actorId);
                     $session['flash'] = $res['ok']
-                        ? ['type' => 'success', 'text' => 'Event status updated.']
+                        ? ['type' => 'success', 'text' => 'User account status updated.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'update_user') {
                     $res = $this->admin->updateUser(
-                        (int) ($post['user_id'] ?? 0),
+                        self::intParam($post, 'user_id'),
                         $actorId,
-                        (string) ($post['role'] ?? 'user'),
-                        isset($post['is_active']) && (string) $post['is_active'] === '1',
-                        isset($post['can_request_event']) && (string) $post['can_request_event'] === '1',
-                        isset($post['can_review_request']) && (string) $post['can_review_request'] === '1'
+                        self::strParam($post, 'role', 'user'),
+                        self::strParam($post, 'is_active') === '1',
+                        self::strParam($post, 'can_request_event') === '1',
+                        self::strParam($post, 'can_review_request') === '1'
                     );
                     $session['flash'] = $res['ok']
                         ? ['type' => 'success', 'text' => 'User permissions saved.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'delete_user') {
-                    $res = $this->admin->deleteUser((int) ($post['user_id'] ?? 0), $actorId);
-                    $session['flash'] = $res['ok']
-                        ? ['type' => 'success', 'text' => 'User deleted.']
-                        : ['type' => 'error', 'text' => (string) $res['error']];
+                    if ((int) $currentUser['can_delete_user'] !== 1) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'You lack permission to delete users.'];
+                    } else {
+                        $res = $this->admin->deleteUser(self::intParam($post, 'user_id'), $actorId);
+                        $session['flash'] = $res['ok']
+                            ? ['type' => 'success', 'text' => 'User deleted.']
+                            : ['type' => 'error', 'text' => (string) $res['error']];
+                    }
                 } elseif ($action === 'delete_comment') {
-                    $res = $this->comments->delete((int) ($post['comment_id'] ?? 0), $actorId, true);
+                    $res = $this->comments->delete(self::intParam($post, 'comment_id'), $actorId, true);
                     $session['flash'] = $res['ok']
                         ? ['type' => 'success', 'text' => 'Comment removed.']
                         : ['type' => 'error', 'text' => (string) $res['error']];
                 } elseif ($action === 'restore_backup') {
-                    $res = $this->admin->restoreBackupJson((string) ($post['backup_json'] ?? ''));
-                    $session['flash'] = $res['ok']
-                        ? ['type' => 'success', 'text' => 'Database backup restored.']
-                        : ['type' => 'error', 'text' => (string) $res['error']];
+                    if (!$isSuperAdmin) {
+                        $session['flash'] = ['type' => 'error', 'text' => 'Full administrator privileges are required to restore backups.'];
+                    } else {
+                        $res = $this->admin->restoreBackupJson(self::strParam($post, 'backup_json'));
+                        $session['flash'] = $res['ok']
+                            ? ['type' => 'success', 'text' => 'Database backup restored.']
+                            : ['type' => 'error', 'text' => (string) $res['error']];
+                    }
                 }
                 return $this->redirect('/admin');
             }
 
-            if (isset($query['export']) && (string) $query['export'] === 'backup') {
-                return [
-                    'status' => 200,
-                    'headers' => array_merge(Security::headers(), [
-                        'Content-Type' => 'application/json; charset=utf-8',
-                        'Content-Disposition' => 'attachment; filename="ems-backup.json"',
-                    ]),
-                    'body' => $this->admin->exportBackupJson(),
-                ];
-            }
-
-            $tab = isset($query['tab']) ? (string) $query['tab'] : 'events';
+            $tab = self::strParam($query, 'tab', 'events');
             return $this->html(200, 'admin', [
                 'tab' => $tab,
                 'stats' => $this->admin->dashboardStats(),
@@ -359,12 +428,32 @@ final class Router
     }
 
     /**
+     * @param array<string, mixed> $source
+     */
+    private static function strParam(array $source, string $key, string $default = ''): string
+    {
+        return isset($source[$key]) && is_string($source[$key]) ? $source[$key] : $default;
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     */
+    private static function intParam(array $source, string $key, int $default = 0): int
+    {
+        if (!isset($source[$key]) || is_array($source[$key])) {
+            return $default;
+        }
+        $val = filter_var($source[$key], FILTER_VALIDATE_INT);
+        return $val === false ? $default : (int) $val;
+    }
+
+    /**
      * @param array<string, mixed> $data
      * @param array<string, mixed>|null $currentUser
      * @param array<string, mixed> $session
-     * @return array{status: int, headers: array<string, string>, body: string}
+     * @return array{status: int, headers: array<string, string>, body: string, destroy_session?: bool}
      */
-    private function html(int $status, string $template, array $data, ?array $currentUser, array &$session): array
+    private function html(int $status, string $template, array $data, ?array $currentUser, array &$session, bool $destroySession = false): array
     {
         $csrfToken = Security::csrfToken($session);
         $flash = $session['flash'] ?? null;
@@ -382,35 +471,64 @@ final class Router
         require $this->templateDir . '/layout.php';
         $html = (string) ob_get_clean();
 
-        return [
+        $res = [
             'status' => $status,
             'headers' => array_merge(Security::headers(), ['Content-Type' => 'text/html; charset=utf-8']),
             'body' => $html,
         ];
+        if ($destroySession) {
+            $res['destroy_session'] = true;
+        }
+        return $res;
     }
 
     /**
      * @param array<string, mixed> $payload
-     * @return array{status: int, headers: array<string, string>, body: string}
+     * @return array{status: int, headers: array<string, string>, body: string, destroy_session?: bool}
      */
-    private function json(int $status, array $payload): array
+    private function json(int $status, array $payload, bool $destroySession = false): array
     {
-        return [
+        $res = [
             'status' => $status,
             'headers' => array_merge(Security::headers(), ['Content-Type' => 'application/json; charset=utf-8']),
-            'body' => (string) json_encode($payload, JSON_UNESCAPED_SLASHES),
+            'body' => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
         ];
+        if ($destroySession) {
+            $res['destroy_session'] = true;
+        }
+        return $res;
+    }
+
+    /**
+     * @return array{status: int, headers: array<string, string>, body: string, regenerate_session?: bool, destroy_session?: bool}
+     */
+    private function redirect(string $location, bool $regenerateSession = false, bool $destroySession = false): array
+    {
+        $res = [
+            'status' => 302,
+            'headers' => array_merge(Security::headers(), ['Location' => $location]),
+            'body' => '',
+        ];
+        if ($regenerateSession) {
+            $res['regenerate_session'] = true;
+        }
+        if ($destroySession) {
+            $res['destroy_session'] = true;
+        }
+        return $res;
     }
 
     /**
      * @return array{status: int, headers: array<string, string>, body: string}
      */
-    private function redirect(string $location): array
+    private function methodNotAllowed(string $allow, bool $isApi): array
     {
-        return [
-            'status' => 302,
-            'headers' => array_merge(Security::headers(), ['Location' => $location]),
-            'body' => '',
-        ];
+        $headers = array_merge(Security::headers(), ['Allow' => $allow]);
+        if ($isApi) {
+            $headers['Content-Type'] = 'application/json; charset=utf-8';
+            return ['status' => 405, 'headers' => $headers, 'body' => '{"error":"Method Not Allowed"}'];
+        }
+        $headers['Content-Type'] = 'text/plain; charset=utf-8';
+        return ['status' => 405, 'headers' => $headers, 'body' => 'Method Not Allowed'];
     }
 }

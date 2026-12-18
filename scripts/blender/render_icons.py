@@ -1,3 +1,5 @@
+from __future__ import annotations
+from PIL import Image
 """
 Headless Blender 3.4.1 Precision Iconography Pipeline for Event Management System (EMS v2.1)
 Generates:
@@ -9,20 +11,56 @@ Generates:
 """
 import math
 import os
-import sys
+import shutil
+import tempfile
+from PIL import Image
 import bpy
-import bmesh
 from mathutils import Vector
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT_APP_ICON = os.path.join(REPO_ROOT, "assets", "icon", "EMS_Icon.png")
 OUT_UI_DIR = os.path.join(REPO_ROOT, "public", "assets", "icons")
-ORIG_ICON_PATH = "/working_dir/c_270be6f07bcddea6/artifacts/file_generation/ttl=63d/intermediate/original_EMS_Icon.png"
-TMP_DIR = "/tmp/ems_blender_v21"
+ORIG_ICON_PATH = os.path.join(REPO_ROOT, "scripts", "blender", "sources", "original_EMS_Icon.png")
+TMP_DIR = tempfile.mkdtemp(prefix="ems_blender_v22_")
 os.makedirs(os.path.dirname(OUT_APP_ICON), exist_ok=True)
 os.makedirs(OUT_UI_DIR, exist_ok=True)
 os.makedirs(TMP_DIR, exist_ok=True)
 
+
+
+def zero_transparent_rgb(img: Image.Image) -> Image.Image:
+    rgba = img.convert("RGBA")
+    px = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                px[x, y] = (0, 0, 0, 0)
+    return rgba
+
+def center_and_resize_ui_icon(img: Image.Image, target_size: int = 128, fill_ratio: float = 0.78) -> Image.Image:
+    rgba = img.convert("RGBA")
+    alpha = rgba.split()[3]
+    bbox = alpha.getbbox()
+    if bbox is None:
+        return rgba.resize((target_size, target_size), Image.Resampling.LANCZOS)
+    crop = rgba.crop(bbox)
+    cw, ch = crop.size
+    side = max(cw, ch)
+    pad_side = int(round(side / fill_ratio))
+    canvas = Image.new("RGBA", (pad_side, pad_side), (0, 0, 0, 0))
+    ox = (pad_side - cw) // 2
+    oy = (pad_side - ch) // 2
+    canvas.paste(crop, (ox, oy), crop)
+    out = canvas.resize((target_size, target_size), Image.Resampling.LANCZOS)
+    # Enforce pure white RGB mask where alpha > 0, zero where alpha == 0
+    px = out.load()
+    for y in range(target_size):
+        for x in range(target_size):
+            _, _, _, a = px[x, y]
+            px[x, y] = (255, 255, 255, a) if a > 0 else (0, 0, 0, 0)
+    return out
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -59,7 +97,7 @@ def setup_cycles_studio(res=1024, samples=48):
     # Orthographic camera looking straight down -Z
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = 2.28
+    cam_data.ortho_scale = 2.42
     cam_obj = bpy.data.objects.new("Cam", cam_data)
     scene.collection.objects.link(cam_obj)
     cam_obj.location = (0.0, 0.0, 5.0)
@@ -413,7 +451,7 @@ def build_ui_icon(name, draw_fn):
     bpy.ops.render.render(write_still=True)
     from PIL import Image
     im = Image.open(raw).convert("RGBA")
-    im.resize((128, 128), Image.Resampling.LANCZOS).save(os.path.join(OUT_UI_DIR, f"{name}.png"), optimize=True)
+    center_and_resize_ui_icon(im, 128, 0.78).save(os.path.join(OUT_UI_DIR, f"{name}.png"), optimize=True)
 
 
 def render_all_ui_icons():

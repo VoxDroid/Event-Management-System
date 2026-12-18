@@ -4,37 +4,76 @@ declare(strict_types=1);
 
 namespace VoxDroid\EMS\Tests;
 
+use PDOException;
 use PHPUnit\Framework\TestCase;
 use VoxDroid\EMS\Config;
 use VoxDroid\EMS\Database;
 
 final class DatabaseTest extends TestCase
 {
-    public function testPrimaryKeyDefinitionsForAllDrivers(): void
+    public function testPrimaryKeyDefinitions(): void
     {
         $this->assertSame('SERIAL PRIMARY KEY', Database::primaryKeyDefinition('pgsql'));
         $this->assertSame('INT AUTO_INCREMENT PRIMARY KEY', Database::primaryKeyDefinition('mysql'));
         $this->assertSame('INTEGER PRIMARY KEY AUTOINCREMENT', Database::primaryKeyDefinition('sqlite'));
     }
 
-    public function testConnectCreatesDirectoryAndMigratesAndSeedsIdempotently(): void
+    public function testFileBackedSqliteWalForeignKeysAndIdempotentSeed(): void
     {
         $dir = sys_get_temp_dir() . '/ems_db_test_' . bin2hex(random_bytes(4));
-        $dbPath = $dir . '/nested/test.sqlite';
-        $cfg = Config::fromArray(['DB_DRIVER' => 'sqlite', 'DB_SQLITE_PATH' => $dbPath]);
+        $dbFile = $dir . '/ems.sqlite';
+        try {
+            $pdo = Database::connect(Config::fromArray(['DB_DRIVER' => 'sqlite', 'DB_SQLITE_PATH' => $dbFile]));
+            Database::migrate($pdo);
+            Database::migrate($pdo); // idempotent
+            Database::seedDefaults($pdo, '2026-12-18 09:00:00');
+            Database::seedDefaults($pdo, '2026-12-18 09:00:00'); // idempotent
 
-        $pdo = Database::connect($cfg);
+            $this->assertSame(2, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+            $this->assertSame(4, (int) $pdo->query('SELECT COUNT(*) FROM events')->fetchColumn());
+            $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM comments')->fetchColumn());
+            $this->assertSame(1, (int) $pdo->query('PRAGMA foreign_keys')->fetchColumn());
+
+            $fkEnforced = false;
+            try {
+                $pdo->exec("INSERT INTO comments (event_id, user_id, body, created_at) VALUES (9999, 9999, 'orphan', '2026-12-18 09:00:00')");
+            } catch (PDOException) {
+                $fkEnforced = true;
+            }
+            $this->assertTrue($fkEnforced);
+        } finally {
+            foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm'] as $f) {
+                @unlink($f);
+            }
+            @rmdir($dir);
+        }
+    }
+
+    public function testTransactionRollbackAndDriverHelpers(): void
+    {
+        $pdo = Database::connect(Config::fromArray(['DB_DRIVER' => 'sqlite', 'DB_SQLITE_PATH' => ':memory:']));
         Database::migrate($pdo);
-        Database::seedDefaults($pdo, '2026-12-18 09:00:00');
-        Database::seedDefaults($pdo, '2026-12-18 09:00:00');
 
-        $this->assertSame(2, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
-        $this->assertSame(4, (int) $pdo->query('SELECT COUNT(*) FROM events')->fetchColumn());
-        $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM comments')->fetchColumn());
+        $mysqlIdx = Database::indexStatements('mysql');
+        $this->assertCount(6, $mysqlIdx);
+        $this->assertStringNotContainsString('IF NOT EXISTS', $mysqlIdx[0]);
+        $this->assertTrue(Database::pdoOptions('mysql')[\PDO::MYSQL_ATTR_FOUND_ROWS]);
+        $this->assertStringStartsWith('mysql:', Database::buildDsn(Config::fromArray(['DB_DRIVER' => 'mysql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '3306', 'DB_NAME' => 'ems'])));
+        $this->assertStringStartsWith('pgsql:', Database::buildDsn(Config::fromArray(['DB_DRIVER' => 'pgsql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '5432', 'DB_NAME' => 'ems'])));
 
-        unset($pdo);
-        @unlink($dbPath);
-        @rmdir($dir . '/nested');
-        @rmdir($dir);
+        $pgsqlSeq = Database::pgsqlSequenceResetStatements();
+        $this->assertCount(5, $pgsqlSeq);
+        $this->assertStringContainsString('pg_get_serial_sequence', $pgsqlSeq[0]);
+
+        $threw = false;
+        try {
+            Database::transaction($pdo, static function (): void {
+                throw new \RuntimeException('simulated failure');
+            });
+        } catch (\RuntimeException) {
+            $threw = true;
+        }
+        $this->assertTrue($threw);
+        $this->assertFalse($pdo->inTransaction());
     }
 }

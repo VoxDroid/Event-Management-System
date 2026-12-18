@@ -9,45 +9,43 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: PHP ${{ matrix.php }} (100% Coverage Gate)
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         php: ["8.2", "8.3", "8.4"]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, mbstring, xml, json
           coverage: pcov
 
+      - name: Validate Composer Manifest
+        run: composer validate --strict
+
       - name: Install Composer Dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Audit Composer Dependencies
+        run: composer audit --locked
 
       - name: Lint PHP Files
         run: composer lint
 
-      - name: Run PHPUnit with PCOV Coverage
-        run: composer test:coverage
-
-      - name: Enforce 100% Line Coverage
-        run: |
-          php -r '
-          $xml = simplexml_load_file("coverage/clover.xml");
-          $m = $xml->project->metrics;
-          $stmts = (int) $m["statements"];
-          $covered = (int) $m["coveredstatements"];
-          $pct = $stmts > 0 ? round(($covered / $stmts) * 100, 2) : 0.0;
-          echo "Line Coverage: {$covered}/{$stmts} ({$pct}%)\n";
-          if ($covered !== $stmts || $stmts === 0) {
-              fwrite(STDERR, "ERROR: 100% line coverage required!\n");
-              exit(1);
-          }
-          '
+      - name: Run PHPUnit & Enforce 100% Line Coverage
+        run: composer test:coverage-gate

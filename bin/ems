@@ -3,35 +3,77 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 use VoxDroid\EMS\AdminService;
 use VoxDroid\EMS\Config;
 use VoxDroid\EMS\Database;
 use VoxDroid\EMS\EventService;
 
-/** @var Config $config */
-$config = require dirname(__DIR__) . '/config/app.php';
-$pdo = Database::connect($config);
-Database::migrate($pdo);
+$usage = "Usage: php bin/ems <init [--seed-demo]|sync|backup|stats>\n";
+$args = $argv ?? [];
+$cmd = $args[1] ?? '';
+$flag = $args[2] ?? '';
 
-$cmd = $argv[1] ?? 'stats';
-$now = date('Y-m-d H:i:s');
+if (in_array($cmd, ['-h', '--help'], true)) {
+    fwrite(STDOUT, $usage);
+    exit(0);
+}
 
-switch ($cmd) {
-    case 'init':
-        Database::seedDefaults($pdo, $now);
-        echo "Database migrated and seeded ({$config->dbDriver}).\n";
-        break;
-    case 'sync':
+$validArgs = match ($cmd) {
+    'init' => count($args) <= 3 && in_array($flag, ['', '--seed-demo'], true),
+    'sync', 'backup', 'stats' => count($args) === 2,
+    default => false,
+};
+if (!$validArgs) {
+    fwrite(STDERR, $usage);
+    exit(64);
+}
+
+try {
+    /** @var Config $config */
+    $config = require dirname(__DIR__) . '/config/app.php';
+    date_default_timezone_set($config->timezone);
+
+    if ($cmd === 'init' && $flag === '--seed-demo' && $config->appEnv === 'production') {
+        fwrite(STDERR, "ERROR: --seed-demo is not permitted when APP_ENV=production.\n");
+        exit(1);
+    }
+
+    $pdo = Database::connect($config);
+    Database::migrate($pdo);
+    $now = date('Y-m-d H:i:s');
+
+    if ($cmd === 'init') {
+        if ($flag === '--seed-demo') {
+            Database::seedDefaults($pdo, $now);
+            fwrite(STDOUT, "EMS database migrated and demo accounts seeded ({$config->dbDriver}).\n");
+        } else {
+            fwrite(STDOUT, "EMS database migrated ({$config->dbDriver}). Pass --seed-demo in development to seed sample accounts.\n");
+        }
+        exit(0);
+    }
+
+    if ($cmd === 'sync') {
         $count = (new EventService($pdo))->syncStatuses($now);
-        echo "Synchronized {$count} event status transition(s).\n";
-        break;
-    case 'backup':
-        echo (new AdminService($pdo))->exportBackupJson() . "\n";
-        break;
-    case 'stats':
-    default:
-        echo json_encode((new AdminService($pdo))->dashboardStats(), JSON_PRETTY_PRINT) . "\n";
-        break;
+        fwrite(STDOUT, "Synchronized {$count} event status transition(s).\n");
+        exit(0);
+    }
+
+    if ($cmd === 'backup') {
+        fwrite(STDOUT, (new AdminService($pdo))->exportBackupJson($now) . "\n");
+        exit(0);
+    }
+
+    $stats = (new AdminService($pdo))->dashboardStats();
+    fwrite(STDOUT, json_encode($stats, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n");
+    exit(0);
+} catch (\Throwable $e) {
+    fwrite(STDERR, 'ERROR: ' . $e->getMessage() . "\n");
+    exit(1);
 }

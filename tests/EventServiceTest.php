@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VoxDroid\EMS\Tests;
 
+use InvalidArgumentException;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use VoxDroid\EMS\Config;
@@ -23,49 +24,60 @@ final class EventServiceTest extends TestCase
         $this->events = new EventService($this->pdo);
     }
 
-    public function testCreateValidationConflictAndReview(): void
+    public function testCreateRequestValidationsStrictDatesAndConflicts(): void
     {
-        $now = '2026-12-18 09:00:00';
-        $this->assertFalse($this->events->createRequest(2, 'Hi', 'Desc', 'Media Lab', '2026-12-25 10:00:00', '2026-12-25 11:00:00', $now)['ok']);
-        $this->assertFalse($this->events->createRequest(2, 'Valid Title', '', 'Media Lab', '2026-12-25 10:00:00', '2026-12-25 11:00:00', $now)['ok']);
-        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Unknown Room', '2026-12-25 10:00:00', '2026-12-25 11:00:00', $now)['ok']);
-        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Media Lab', '2026-12-25 12:00:00', '2026-12-25 10:00:00', $now)['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Hi', 'Desc', 'Main Auditorium', '2026-12-25 10:00:00', '2026-12-25 11:00:00', '2026-12-18 09:00:00')['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Valid Title', '', 'Main Auditorium', '2026-12-25 10:00:00', '2026-12-25 11:00:00', '2026-12-18 09:00:00')['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Fake Room', '2026-12-25 10:00:00', '2026-12-25 11:00:00', '2026-12-18 09:00:00')['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Main Auditorium', '2026-02-31 10:00:00', '2026-03-04 11:00:00', '2026-12-18 09:00:00')['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Main Auditorium', '2026-12-25 10:00:00', '2026-12-25 10:00:00', '2026-12-18 09:00:00')['ok']);
+        $this->assertFalse($this->events->createRequest(2, 'Valid Title', 'Desc', 'Main Auditorium', '2026-12-25 10:00:00', '2026-12-25 10:00:20', '2026-12-18 09:00:00')['ok']);
 
-        // Conflict with seeded ongoing event (Main Auditorium, 2026-12-18 08:00-12:00)
-        $this->assertFalse($this->events->createRequest(2, 'Overlap Event', 'Desc', 'Main Auditorium', '2026-12-18 10:00:00', '2026-12-18 11:00:00', $now)['ok']);
+        // Overlaps seeded ongoing event in Main Auditorium (08:00-12:00)
+        $this->assertFalse($this->events->createRequest(2, 'Overlap', 'Desc', 'Main Auditorium', '2026-12-18 10:00:00', '2026-12-18 11:00:00', '2026-12-18 09:00:00')['ok']);
 
-        // Create two overlapping pending requests, approve first, second approval must block!
-        $r1 = $this->events->createRequest(2, 'Media Session 1', 'First slot', 'Media Lab', '2026-12-26 10:00:00', '2026-12-26 12:00:00', $now);
-        $r2 = $this->events->createRequest(2, 'Media Session 2', 'Competing slot', 'Media Lab', '2026-12-26 11:00:00', '2026-12-26 13:00:00', $now);
-        $this->assertTrue($r1['ok']);
-        $this->assertTrue($r2['ok']);
+        // Adjacent non-overlapping slot (12:00-13:00) succeeds with exact duration
+        $ok = $this->events->createRequest(2, 'Adj', 'Adjacent slot', 'Main Auditorium', '2026-12-18T12:00', '2026-12-18T13:00', '2026-12-18 09:00:00');
+        $this->assertTrue($ok['ok']);
+        $ev = $this->events->findById((int) $ok['event_id']);
+        $this->assertSame(60, (int) $ev['duration_minutes']);
 
-        $this->assertFalse($this->events->reviewEvent((int) $r1['event_id'], 'invalid', '')['ok']);
-        $this->assertFalse($this->events->reviewEvent(9999, 'active', '')['ok']);
-        $this->assertTrue($this->events->reviewEvent((int) $r1['event_id'], 'active', 'Approved')['ok']);
-        $this->assertFalse($this->events->reviewEvent((int) $r2['event_id'], 'active', 'Conflict')['ok']);
-        $this->assertTrue($this->events->reviewEvent((int) $r2['event_id'], 'denied', 'Room busy')['ok']);
+        $this->expectException(InvalidArgumentException::class);
+        $this->events->hasFacilityConflict('Main Auditorium', '2026-12-18 12:00:00', '2026-12-18 10:00:00');
     }
 
-    public function testListingWithdrawSyncAndVoting(): void
+    public function testListReviewStateMachineWithdrawSyncAndVotes(): void
     {
-        $this->assertCount(1, $this->events->listEvents('ongoing', 'Symposium', 'Main Auditorium'));
-        $this->assertGreaterThanOrEqual(2, count($this->events->listByUser(2)));
+        $this->assertCount(1, $this->events->listEvents('active', 'Facility', 'Conference Suite A'));
+        // LIKE wildcard % must be escaped, not match all rows
+        $this->assertCount(0, $this->events->listEvents(null, '%', null));
+        $this->assertCount(2, $this->events->listByUser(2));
 
-        // Withdraw pending event #3; cannot withdraw non-existent or non-pending
-        $this->assertFalse($this->events->withdrawRequest(9999, 2)['ok']);
-        $this->assertFalse($this->events->withdrawRequest(1, 1)['ok']);
-        $this->assertTrue($this->events->withdrawRequest(3, 2)['ok']);
+        // Review validations & state machine
+        $this->assertFalse($this->events->reviewEvent(3, 'invalid', '')['ok']);
+        $this->assertFalse($this->events->reviewEvent(999, 'active', '')['ok']);
+        // Cannot resurrect completed event #4
+        $this->assertFalse($this->events->reviewEvent(4, 'active', '')['ok']);
 
-        // Status sync transitions active -> ongoing -> completed
-        $this->assertGreaterThanOrEqual(1, $this->events->syncStatuses('2026-12-20 14:30:00'));
+        // Two overlapping pending events; approving second must fail on conflict
+        $e1 = $this->events->createRequest(2, 'Conf A', 'Desc', 'Media Lab', '2026-12-26 10:00:00', '2026-12-26 12:00:00', '2026-12-18 09:00:00');
+        $e2 = $this->events->createRequest(2, 'Conf B', 'Desc', 'Media Lab', '2026-12-26 11:00:00', '2026-12-26 13:00:00', '2026-12-18 09:00:00');
+        $this->assertTrue($this->events->reviewEvent((int) $e1['event_id'], 'active', 'OK')['ok']);
+        $this->assertFalse($this->events->reviewEvent((int) $e2['event_id'], 'active', 'No')['ok']);
+
+        // Cross-user pending withdrawal fails; owner withdrawal succeeds & deletes row
+        $this->assertFalse($this->events->withdrawRequest((int) $e2['event_id'], 1)['ok']);
+        $this->assertTrue($this->events->withdrawRequest((int) $e2['event_id'], 2)['ok']);
+        $this->assertNull($this->events->findById((int) $e2['event_id']));
+
+        // Sync statuses
+        $this->assertSame(2, $this->events->syncStatuses('2026-12-20 14:30:00')); // active #2 -> ongoing, ongoing #1 -> completed? Wait: #1 ends 12-18 12:00 so #1 -> completed & #2 -> ongoing = 2
+        $this->assertSame('completed', $this->events->findById(1)['status']);
         $this->assertSame('ongoing', $this->events->findById(2)['status']);
-        $this->assertGreaterThanOrEqual(1, $this->events->syncStatuses('2026-12-21 00:00:00'));
-        $this->assertSame('completed', $this->events->findById(2)['status']);
 
-        // Voting: invalid, missing, like, switch to dislike, toggle off
-        $this->assertFalse($this->events->vote(1, 2, 'invalid')['ok']);
-        $this->assertFalse($this->events->vote(9999, 2, 'like')['ok']);
+        // Voting
+        $this->assertFalse($this->events->vote(1, 2, 'bad')['ok']);
+        $this->assertFalse($this->events->vote(999, 2, 'like')['ok']);
         $v1 = $this->events->vote(1, 2, 'like');
         $this->assertSame(1, $v1['likes']);
         $v2 = $this->events->vote(1, 2, 'dislike');

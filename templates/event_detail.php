@@ -14,7 +14,7 @@ use VoxDroid\EMS\Security;
         <h1 class="page-title"><?= Security::escape((string) $event['title']) ?></h1>
         <p class="page-sub">Organized by <?= Security::escape((string) $event['organizer']) ?> at <?= Security::escape((string) $event['facility']) ?></p>
     </div>
-    <span class="badge badge-<?= Security::escape((string) $event['status']) ?>"><?= Security::escape((string) $event['status']) ?></span>
+    <span class="badge badge-<?= in_array((string) $event['status'], ['pending', 'active', 'denied', 'ongoing', 'completed'], true) ? (string) $event['status'] : 'pending' ?>"><?= Security::escape((string) $event['status']) ?></span>
 </div>
 
 <div class="panel">

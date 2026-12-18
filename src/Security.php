@@ -6,6 +6,8 @@ namespace VoxDroid\EMS;
 
 final class Security
 {
+    public const MAX_PASSWORD_BYTES = 72;
+
     public static function escape(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -31,10 +33,18 @@ final class Security
         return password_verify($password, $hash);
     }
 
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
     public static function validatePasswordStrength(string $password): ?string
     {
         if (strlen($password) < 8) {
             return 'Password must be at least 8 characters long.';
+        }
+        if (strlen($password) > self::MAX_PASSWORD_BYTES) {
+            return 'Password must not exceed 72 characters.';
         }
         if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
             return 'Password must include both letters and numbers.';
@@ -73,7 +83,10 @@ final class Security
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+            'Cross-Origin-Opener-Policy' => 'same-origin',
+            'Cache-Control' => 'no-store, private',
+            'Content-Security-Policy' => "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
         ];
     }
 }

@@ -2,6 +2,27 @@
 
 All notable changes to **Event Management System (EMS)** are documented in this file.
 
+## [2.2.0] - 2026-12-18
+
+### Security & Authentication Hardening
+- Hardened `AuthService` with constant-time dummy-hash login verification, uniform authentication error messages, SHA-256 hashed password reset tokens verified via `hash_equals()`, and mandatory `current_password` verification on profile updates.
+- Removed reset-token disclosure from `POST /recover` (uniform 200 response for all emails), added CSRF token rotation on login/register, enforced `regenerate_session` and `destroy_session` lifecycle flags in `public/index.php`, and immediately wiped suspended user sessions.
+- Converted admin database backup export to CSRF-protected `POST /admin` (`action=export_backup`), excluded reset token columns from backup JSON, added `toggle_user_active` preserving granular permissions, and enforced `can_review_request` and `can_delete_user` RBAC checks.
+- Tightened HTTP security headers (`object-src 'none'`, removed `data:` from `img-src`, added `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cache-Control: no-store, private`, and HSTS on HTTPS/trusted proxy requests).
+- Hardened `Config` `.env` parsing and validation (UTF-8 BOM, `export ` prefix, quote/escape handling, SQLite webroot/traversal/`file:`/null-byte guard, production non-root DB check) and `bin/ems` (`PHP_SAPI === 'cli'` guard, `--seed-demo` opt-in blocked in production).
+
+### Scheduling, Database & RFC 5545 Compliance
+- Added strict `EventService::parseTimestamp()` validation (years 2000-2100, zero DateTime warnings, >= 1 minute duration), transactional `createRequest()`, `reviewEvent()`, `syncStatuses()`, and `vote()`, explicit status state-machine transitions, atomic `withdrawRequest()`, and `ESCAPE '!'` LIKE wildcard escaping.
+- Added SQLite `PRAGMA busy_timeout = 5000`, `PRAGMA journal_mode = WAL` (file-backed), `0750` storage directory permissions, 6 secondary indexes, and transactional `restoreBackupJson()` with active-admin and role/status/facility allowlist validation.
+- Fixed `CalendarService` midnight-boundary event bleed and upgraded `exportIcs()` to full RFC 5545 compliance (UTC `DTSTART`/`DTEND`, mandatory `DTSTAMP`, backslash-first escaping, and UTF-8-safe 75-octet line folding).
+- Hardened `Router` with strict scalar/int parameter parsing (eliminating array-to-string warnings), `400` malformed path handling, `405 Method Not Allowed` with `Allow` header, and minimal `/api/health`.
+
+### Accessibility, Blender Pipeline & CI/CD
+- Upgraded UI for WCAG AA / 1.4.11 compliance (`color-scheme`, high-contrast `--focus-ring` and Paper muted/danger tokens, global `:focus-visible`, `forced-colors: active`, skip-link, `aria-current="page"`, `aria-pressed`, `role="alert"`/`status`, `AbortController` conflict checks, and fixed reduced-motion & mobile layout rules).
+- Committed `scripts/blender/sources/original_EMS_Icon.png` for 100% self-contained Blender builds, expanded emblem orthographic framing, zeroed transparent-pixel RGB bleed, and optically centered all 18 UI icons.
+- Upgraded PHPUnit 11 suite to `executionOrder="random"`, `date.timezone=UTC`, and **25 tests / 1,421 assertions** maintaining **100.00% Classes, Methods, and Lines** PCOV coverage.
+- Pinned GitHub Actions to 40-char commit SHAs with `persist-credentials: false`, split `release.yml` into least-privilege `verify` and `publish` jobs, added `.github/dependabot.yml` and `.gitattributes`, and routed security reports exclusively to private GitHub Security Advisories.
+
 ## [2.1.0] - 2026-12-18
 
 ### Apple HIG Design & Motion Overhaul

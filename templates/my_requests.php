@@ -37,7 +37,7 @@ use VoxDroid\EMS\Security;
                             <td><a href="/event?id=<?= (int) $ev['id'] ?>"><?= Security::escape((string) $ev['title']) ?></a></td>
                             <td><?= Security::escape((string) $ev['facility']) ?></td>
                             <td><?= Security::escape((string) $ev['event_start']) ?></td>
-                            <td><span class="badge badge-<?= Security::escape((string) $ev['status']) ?>"><?= Security::escape((string) $ev['status']) ?></span></td>
+                            <td><span class="badge badge-<?= in_array((string) $ev['status'], ['pending', 'active', 'denied', 'ongoing', 'completed'], true) ? (string) $ev['status'] : 'pending' ?>"><?= Security::escape((string) $ev['status']) ?></span></td>
                             <td><?= Security::escape((string) $ev['remarks']) ?></td>
                             <td class="act">
                                 <?php if ((string) $ev['status'] === 'pending'): ?>
