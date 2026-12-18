@@ -2,6 +2,12 @@
 
 All notable changes to **Event Management System (EMS)** are documented in this file.
 
+## [2.2.2] - 2026-12-19
+
+### Docker Deployment & Live Multi-DB CI
+- Added production-ready `Dockerfile` (multi-stage Composer + hardened `php:8.4-apache` with `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql`, `opcache`, `mod_rewrite`, `mod_headers`, and `/api/health` `HEALTHCHECK`), `docker/apache-vhost.conf`, `docker/entrypoint.sh`, `.dockerignore`, and `docker-compose.yml` with zero-config SQLite plus `mysql` (MySQL 8.4) and `postgres` (PostgreSQL 16) profiles.
+- Added `scripts/test_multidb.php` and expanded `.github/workflows/ci.yml` with live `MySQL 8.4` integration, live `PostgreSQL 16` integration, and a live `Docker — Apache + PHP 8.4` container smoke test.
+
 ## [2.2.1] - 2026-12-18
 
 ### Security & Admin RBAC Hardening

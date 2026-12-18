@@ -1,0 +1,96 @@
+services:
+  # Default zero-config SQLite deployment:
+  #   docker compose up -d --build
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: development
+      APP_NAME: "EMS — Event Management System"
+      DB_DRIVER: sqlite
+      DB_SQLITE_PATH: /var/www/html/storage/ems.sqlite
+      EMS_SEED_DEMO: "1"
+    volumes:
+      - ems_sqlite_data:/var/www/html/storage
+    restart: unless-stopped
+
+  # MySQL 8.4 stack:
+  #   docker compose --profile mysql up -d --build
+  app-mysql:
+    build: .
+    profiles: ["mysql"]
+    ports:
+      - "8081:80"
+    environment:
+      APP_ENV: production
+      APP_NAME: "EMS — Event Management System"
+      DB_DRIVER: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ems
+      DB_USER: ems_user
+      DB_PASS: "${MYSQL_PASSWORD:-change_me_ems_mysql}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    environment:
+      MYSQL_DATABASE: ems
+      MYSQL_USER: ems_user
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-change_me_ems_mysql}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-change_me_ems_root}"
+    volumes:
+      - ems_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "ems_user", "-p${MYSQL_PASSWORD:-change_me_ems_mysql}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # PostgreSQL 16 stack:
+  #   docker compose --profile postgres up -d --build
+  app-postgres:
+    build: .
+    profiles: ["postgres"]
+    ports:
+      - "8082:80"
+    environment:
+      APP_ENV: production
+      APP_NAME: "EMS — Event Management System"
+      DB_DRIVER: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ems
+      DB_USER: ems_user
+      DB_PASS: "${POSTGRES_PASSWORD:-change_me_ems_pg}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: ems
+      POSTGRES_USER: ems_user
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change_me_ems_pg}"
+    volumes:
+      - ems_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ems_user -d ems"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  ems_sqlite_data:
+  ems_mysql_data:
+  ems_postgres_data:

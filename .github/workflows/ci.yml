@@ -49,3 +49,138 @@ jobs:
 
       - name: Run PHPUnit & Enforce 100% Line Coverage
         run: composer test:coverage-gate
+
+  integration-mysql:
+    name: Integration — MySQL 8.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ems_test
+          MYSQL_USER: ems_user
+          MYSQL_PASSWORD: ems_mysql_ci_pass
+          MYSQL_ROOT_PASSWORD: ems_root_ci_pass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u ems_user -pems_mysql_ci_pass"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, mbstring, json
+
+      - name: Install Production Dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+
+      - name: Run Live MySQL 8.4 Integration & CLI Checks
+        env:
+          APP_ENV: development
+          DB_DRIVER: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_NAME: ems_test
+          DB_USER: ems_user
+          DB_PASS: ems_mysql_ci_pass
+        run: |
+          php scripts/test_multidb.php
+          php bin/ems init
+          php bin/ems sync
+          php bin/ems stats
+          php bin/ems backup > /dev/null
+
+  integration-postgres:
+    name: Integration — PostgreSQL 16
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ems_test
+          POSTGRES_USER: ems_user
+          POSTGRES_PASSWORD: ems_pg_ci_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ems_user -d ems_test"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, mbstring, json
+
+      - name: Install Production Dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+
+      - name: Run Live PostgreSQL 16 Integration & CLI Checks
+        env:
+          APP_ENV: development
+          DB_DRIVER: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_NAME: ems_test
+          DB_USER: ems_user
+          DB_PASS: ems_pg_ci_pass
+        run: |
+          php scripts/test_multidb.php
+          php bin/ems init
+          php bin/ems sync
+          php bin/ems stats
+          php bin/ems backup > /dev/null
+
+  docker-smoke:
+    name: Docker — Apache + PHP 8.4 Smoke Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Build Docker Image
+        run: docker build -t ems:ci-test .
+
+      - name: Boot Container & Verify Apache + Routes + Security Headers
+        run: |
+          docker run -d --name ems-smoke -p 18080:80 \
+            -e APP_ENV=development \
+            -e EMS_SEED_DEMO=1 \
+            ems:ci-test
+          trap 'docker logs ems-smoke; docker rm -f ems-smoke' EXIT
+
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:18080/api/health | grep -q '"status":"ok"'
+          curl -fsSI http://127.0.0.1:18080/ | grep -iq 'content-security-policy:'
+          curl -fsSI http://127.0.0.1:18080/ | grep -iq 'x-frame-options: DENY'
+          curl -fsS http://127.0.0.1:18080/calendar | grep -q 'Facility Calendar'
+          curl -fsS http://127.0.0.1:18080/calendar.ics | grep -q 'BEGIN:VCALENDAR'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18080/api/health)" = "405"

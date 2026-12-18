@@ -151,7 +151,7 @@ final class AdminService
     {
         $payload = Database::transaction($this->pdo, function () use ($exportedAt): array {
             return [
-                'version' => '2.2.1',
+                'version' => '2.2.2',
                 'exported_at' => $exportedAt ?? gmdate('Y-m-d\TH:i:s\Z'),
                 'tables' => [
                     'users' => $this->pdo->query('SELECT id, username, email, password_hash, role, is_active, can_request_event, can_review_request, can_delete_user, created_at FROM users ORDER BY id ASC')->fetchAll(),
